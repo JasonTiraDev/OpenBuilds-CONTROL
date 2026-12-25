@@ -353,6 +353,7 @@
     var index = 0;
     var distance = 0;
     var last = false; // where the grid was last cut
+    var heading = false; // direction of the last cut, also while the bit is up
 
     eachMove(gcode, offset, function(move) {
       while (index + 1 < parts.length && move.line >= parts[index + 1].line) index++;
@@ -437,6 +438,15 @@
           // Files with very short moves: skip points that add nothing
           if (last && Math.abs(x - last.x) + Math.abs(y - last.y) < step * 0.5 && z > last.z - 0.02) continue;
           var moved = last ? Math.sqrt(Math.pow(x - last.x, 2) + Math.pow(y - last.y, 2)) : 0;
+          if (moved > 0) {
+            var turn = {
+              x: (x - last.x) / moved,
+              y: (y - last.y) / moved
+            };
+            // Straight back over its own path: that is a new pass, on what the last one left, however short ago it was
+            if (heading && turn.x * heading.x + turn.y * heading.y < -0.9) distance += bit.diameter * 4;
+            heading = turn;
+          }
           distance += moved;
           if (moved > 0 && flat > length * 0.5) {
             // Look across the bit, at the stock as it was before this pass

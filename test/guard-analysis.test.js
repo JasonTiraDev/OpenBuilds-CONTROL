@@ -89,6 +89,28 @@ test('a closed contour, a helix and very short moves', () => {
   near(deepest(measure(tiny)), 2);
 });
 
+test('going straight back along the same line at the next depth is a new pass', () => {
+  const start = 'G21 G90\nM3 S18000\nG0 X0 Y0 Z5\n';
+  const back = (depths, length = 100) => depths.map((z, i) => `G1 Z${z} F300\nG1 X${i % 2 ? 0 : length} F1000`).join('\n');
+  for (const bit of [quarter, eighth]) {
+    near(deepest(measure(start + back([-1, -2, -3, -4]), bit)), 1);
+    near(deepest(measure(start + back([-1, -2, -3, -4], 15), bit)), 1);
+    near(deepest(measure(start + back([-1, -2, -3]).replaceAll('G1 Z', 'G0 Z0.5\nG1 Z'), bit)), 1); // lifted in between
+    near(deepest(measure(start + back([-1, -4]), bit)), 3); // a deep second pass is still seen
+  }
+  // Diagonal, and in short moves
+  let g = start;
+  for (let pass = 1; pass <= 3; pass++) {
+    g += `G1 Z${-pass} F300\n`;
+    for (let i = 1; i <= 100; i++) g += `G1 X${pass % 2 ? i / 2 : 50 - i / 2} Y${pass % 2 ? i / 2 : 50 - i / 2} F1000\n`;
+  }
+  near(deepest(measure(g)), 1);
+  // Ramping down to and fro: never more than the 2 mm of two slopes
+  assert.ok(deepest(measure(start + 'G1 Z0 F300\nG1 X50 Z-1 F1000\nG1 X0 Z-2\nG1 X50 Z-3\nG1 X0')) <= 2.15);
+  // Back beside the last cut instead of over it: the new half is still as deep as it is
+  near(deepest(measure(start + 'G1 Z-2 F300\nG1 X100 F1000\nG1 Y3\nG1 Z-4\nG1 X0')), 4);
+});
+
 test('spoilboard zero uses the thickness of the stock', () => {
   near(deepest(measure('G21 G90\nM3 S18000\nG0 X0 Y0 Z25\nG1 Z15 F300\nG1 X100 F1000', quarter, 18)), 3);
 });
