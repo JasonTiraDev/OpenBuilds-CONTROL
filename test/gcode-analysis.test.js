@@ -119,14 +119,20 @@ test('sent lines are mapped to file lines', () => {
   assert.equal(G.sentToLine(['; a', '', 'G21', '; b', 'G0 X1'], 2), 5);
 });
 
-test('trace file goes around the cut and never lowers Z', () => {
+test('loads as a global in the app window, which has a module object too', () => {
+  const file = path.join(__dirname, '../app/wizards/jobcheck/gcode-analysis.js');
+  const window = {};
+  new Function('window', 'self', 'module', fs.readFileSync(file, 'utf8'))(window, window, { exports: {} });
+  assert.equal(typeof window.GcodeAnalysis.analyse, 'function');
+});
+
+test('traces around the cut and back to the start', () => {
   const job = G.analyse(vectric);
   for (const shape of ['box', 'outline']) {
-    const text = G.traceFile(job, { shape, machineZ: -5 });
-    const trace = G.analyse(text);
-    assert.deepEqual([trace.cut.min.x, trace.cut.min.y, trace.cut.max.x, trace.cut.max.y], [10, 10, 700, 600]);
-    assert.deepEqual(text.match(/Z\S+/g), ['Z-5']);
-    assert.ok(text.indexOf('M5') < text.indexOf('G53') && !/M3/.test(text));
+    const points = G.tracePoints(job, shape);
+    const xs = points.map(p => p.x), ys = points.map(p => p.y);
+    assert.deepEqual([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], [10, 10, 700, 600]);
+    assert.deepEqual(points[0], points[points.length - 1]);
   }
 });
 

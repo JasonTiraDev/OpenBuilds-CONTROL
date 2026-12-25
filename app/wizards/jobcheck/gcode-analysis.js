@@ -391,17 +391,6 @@
     return points;
   }
 
-  // The same trace as a GCODE file, for running without CONTROL (from the Interface). Needs a homed machine.
-  // options.machineZ: machine coordinate to travel at, options.feed: mm/min
-  function traceFile(result, options) {
-    if (!result.hasCuts) return false;
-    var lines = ['; Outline trace, spindle off. Home the machine first', 'M5', 'G17 G21 G90', 'G53 G0 Z' + options.machineZ];
-    tracePoints(result, options.shape).forEach(function(point, index) {
-      lines.push('G1 X' + point.x.toFixed(3) + ' Y' + point.y.toFixed(3) + (index ? '' : ' F' + (options.feed || 2500)));
-    });
-    return lines.join('\n') + '\n';
-  }
-
   // State of the machine just before the given line (1 = first line) runs
   function stateBefore(lines, lineNumber) {
     var state = newState();
@@ -487,13 +476,13 @@
     travelEnvelope: travelEnvelope,
     checkTravel: checkTravel,
     tracePoints: tracePoints,
-    traceFile: traceFile,
     stateBefore: stateBefore,
     recoverJob: recoverJob,
     sentToLine: sentToLine
   };
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.GcodeAnalysis = api;
+  // The app window has a module object as well (nodeIntegration), so look for a window first
+  if (typeof window !== 'undefined') window.GcodeAnalysis = api;
+  else module.exports = api;
 
 })(typeof self !== 'undefined' ? self : this);
