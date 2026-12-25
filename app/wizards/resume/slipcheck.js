@@ -53,12 +53,12 @@ function openSlipCheck(next) {
       <div id="slipCheckResults"></div>
       <label><input type="checkbox" id="slipCheckClear"> The way is clear</label><br>
       <button class="button success" id="slipCheckStart" onclick="slipCheckRun()">Measure</button>
-      <button class="button alert" onclick="slipCheckStop()">Stop</button>
+      <button class="button alert guideStop" onclick="slipCheckStop()">Stop</button>
       <button class="button primary" id="slipCheckHome" onclick="sendGcode('$H')">Home again: corrects the position</button>
       <div id="slipCheckStatus"></div>
       <div class="text-small">Y has two motors. If only one side skipped, the gantry stands crooked and this shows only a part of it. Look at the gantry too.</div>
     </div>`,
-    clsDialog: 'dark',
+    clsDialog: 'dark guide',
     width: 700,
     overlayClickClose: false,
     closeButton: false,
@@ -70,7 +70,7 @@ function openSlipCheck(next) {
       }
     }]
   });
-  $('#slipCheckBody').closest('.dialog').css('top', '10px');
+  guideReady('#slipCheckBody');
   clearInterval(slipCheck.timer);
   slipCheck.timer = setInterval(function() {
     if ($('#slipCheckBody').length) slipCheckUpdate();

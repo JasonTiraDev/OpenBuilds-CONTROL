@@ -68,7 +68,7 @@ function openSendToInterface() {
   Metro.dialog.create({
     title: "<i class='fab fa-usb'></i> Send to Interface",
     content: sendJobTemplate,
-    clsDialog: 'dark',
+    clsDialog: 'dark guide',
     width: 900,
     overlayClickClose: false,
     actions: [{

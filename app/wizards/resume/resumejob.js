@@ -159,14 +159,14 @@ var resumeJobTemplate = `
     <div id="resumeJobPlace"></div>
     <button class="button mini success resumeJobMove" onclick="resumeJobGo()">Go above this place</button>
     <button class="button mini resumeJobMove" onclick="probeJogStep('Z', -1, parseFloat($('#resumeJobStep').val()))">Z down</button><button class="button mini resumeJobMove" onclick="probeJogStep('Z', 1, parseFloat($('#resumeJobStep').val()))">Z up</button>
-    <select id="resumeJobStep" class="input-small" style="display: inline-block; width: 100px;"><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option></select>
+    <select id="resumeJobStep" class="input-small" style="display: inline-block; width: 120px;"><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option></select>
     <div class="text-small">Lower the bit with small steps and look: it should be right above the cut that it made there.</div>
     <hr class="mt-1 mb-1">
     <b>4. Carry on</b>
     <div id="resumeJobBit"></div>
     <label><input type="checkbox" id="resumeJobClear"> The place looks right, the plate and clip are off, and the spindle can start</label><br>
     <button class="button success" id="resumeJobRun" onclick="resumeJobRun()">Resume</button>
-    <button class="button alert" onclick="cancelJog()">Stop</button>
+    <button class="button alert guideStop" onclick="cancelJog()">Stop</button>
     <div id="resumeJobStatus"></div>
   </div>
 </div>`;
@@ -197,8 +197,8 @@ function openResumeJob() {
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-route'></i> Resume Job",
     content: resumeJobTemplate,
-    clsDialog: 'dark',
-    width: 980,
+    clsDialog: 'dark guide',
+    width: 1080,
     overlayClickClose: false,
     closeButton: false,
     actions: [{
@@ -213,7 +213,7 @@ function openResumeJob() {
       onclick: function() {}
     }]
   });
-  $('#resumeJobBody').closest('.dialog').css('top', '10px');
+  guideReady('#resumeJobBody');
 
   var back = $('#resumeJobBack').append($('<option>').val(0).text(record.place ? 'At the next bit' : 'Where it stopped'));
   if (!record.place) [1, 2, 5, 10, 20, 40].forEach(function(minutes) {

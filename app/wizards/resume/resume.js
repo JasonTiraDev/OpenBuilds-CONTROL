@@ -44,7 +44,7 @@ function recoverCrashedJob() {
     content: resumeTemplate,
     //toTop: true,
     //width: '75%',
-    clsDialog: 'dark',
+    clsDialog: 'dark guide',
     actions: [{
         caption: "Proceed to next step",
         cls: "js-dialog-close alert",
@@ -102,7 +102,7 @@ function startFromHere(lineNumber) {
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-route'></i> Recover Job From Line Number",
     content: resumeFileTemplate,
-    clsDialog: 'dark',
+    clsDialog: 'dark guide',
     actions: [{
         caption: "Proceed",
         cls: "js-dialog-close alert",

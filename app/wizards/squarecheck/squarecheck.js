@@ -19,7 +19,7 @@ var SQUARE_CLEAR = 10; // height above the bed between marks
 var SQUARE_UNEVEN = 3; // the bed may differ this much in height
 
 var squareCheckTemplate = `
-<div class="row" id="squareCheckBody" style="max-height: calc(100vh - 200px); overflow-y: auto;">
+<div class="row" id="squareCheckBody">
   <div class="cell-md-6">
     <div id="squareCheckMarking">
     <b>1. Get ready</b>
@@ -33,7 +33,7 @@ var squareCheckTemplate = `
     <button class="button mini success squareCheckMove" id="squareCheckGoTo" onclick="squareCheckGoTo()"></button>
     <div>
       <button class="button mini squareCheckZ" onclick="squareCheckJog(-1)">Z down</button><button class="button mini squareCheckMove" onclick="squareCheckJog(1)">Z up</button>
-      <select id="squareCheckStep" class="input-small" style="display: inline-block; width: 100px;"><option value="0.1">0.1 mm</option><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option></select>
+      <select id="squareCheckStep" class="input-small" style="display: inline-block; width: 120px;"><option value="0.1">0.1 mm</option><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option></select>
       <button class="button mini primary" id="squareCheckMark" onclick="squareCheckMark()">Make the mark</button>
     </div>
     <hr class="mt-1 mb-1">
@@ -60,7 +60,7 @@ var squareCheckTemplate = `
   <div class="cell-md-6">
     <div id="squareCheckMap"></div>
     <div id="squareCheckStatus" class="mt-1 mb-1"></div>
-    <button class="button alert" onclick="squareCheckStop()">Stop</button>
+    <button class="button alert guideStop" onclick="squareCheckStop()">Stop</button>
     <button class="button success" id="squareCheckHome" onclick="sendGcode('$H')">Home</button>
     <button class="button" id="squareCheckAgain" onclick="squareCheckReset()">Start over</button>
     <div id="squareCheckLast" class="text-small"></div>
@@ -72,8 +72,8 @@ function openSquareCheck() {
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-vector-square'></i> Is the gantry square?",
     content: squareCheckTemplate,
-    clsDialog: 'dark',
-    width: 980,
+    clsDialog: 'dark guide',
+    width: 1080,
     overlayClickClose: false,
     closeButton: false,
     actions: [{
@@ -82,7 +82,7 @@ function openSquareCheck() {
       onclick: function() {}
     }]
   });
-  $('#squareCheckBody').closest('.dialog').css('top', '10px'); // keep the stop button in view
+  guideReady('#squareCheckBody');
   var saved = squareCheckSaved('Settings');
   $('.squareCheckUnit').html(unit == 'in' ? 'in' : 'mm');
   $('#squareCheckHook').html(unit == 'in' ? '10 in' : '100 mm');

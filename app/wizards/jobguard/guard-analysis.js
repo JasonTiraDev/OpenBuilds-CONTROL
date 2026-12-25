@@ -553,6 +553,15 @@
     }
   };
 
+  // Compact routers with a speed dial: RPM without load for 1, 2, 3... on the dial.
+  // Makita RT0700C and RT0701C, from the manual: https://www.manualslib.com/manual/769603/Makita-Rt0700c.html?page=5
+  var DIALS = {
+    makita: {
+      name: 'Makita',
+      rpm: [10000, 12000, 17000, 22000, 27000, 30000]
+    }
+  };
+
   function depthLimit(bit, material) {
     var most = MATERIALS[material];
     var limit = Math.min(bit.diameter * most.slot, most.slotMost);
@@ -578,6 +587,12 @@
     var worst = false;
     var main = false;
 
+    // A zero too few gives a wrong answer about the feed rate
+    if (bit.rpm && bit.rpm < 5000) findings.push({
+      kind: 'lowrpm',
+      level: 'warn',
+      rpm: bit.rpm
+    });
     if (result.rapids) findings.push({
       kind: 'rapid',
       level: 'bad',
@@ -683,7 +698,10 @@
       }
     }
     return findings.sort(function(a, b) {
-      return (a.level == 'bad' ? 0 : 1) - (b.level == 'bad' ? 0 : 1)
+      function place(finding) { // a wrong RPM explains the rest, so that comes first
+        return finding.kind == 'lowrpm' ? 0 : finding.level == 'bad' ? 1 : 2;
+      }
+      return place(a) - place(b)
     });
   }
 
@@ -712,6 +730,7 @@
 
   var api = {
     MATERIALS: MATERIALS,
+    DIALS: DIALS,
     checkClamps: checkClamps,
     checkLeadIn: checkLeadIn,
     pathHits: pathHits,

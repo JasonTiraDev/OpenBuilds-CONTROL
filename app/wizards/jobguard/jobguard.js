@@ -303,6 +303,13 @@ function jobGuardCuts(source, result, machine) {
 
 // ---- In words ----
 
+// "17000 RPM (Makita dial 3)", or without the dial when the RPM was typed in
+function jobGuardRpmText(bit) {
+  var dial = String(bit.dial || '').split(' ');
+  var router = GuardAnalysis.DIALS[dial[0]];
+  return bit.rpm + ' RPM' + (router ? ' (' + router.name + ' dial ' + dial[1] + ')' : '');
+}
+
 function jobGuardFindingText(finding) {
   var line = finding.line ? ' (line ' + finding.line + ')' : '';
   switch (finding.kind) {
@@ -320,6 +327,8 @@ function jobGuardFindingText(finding) {
       return '<b>' + jobGuardSpeed(finding.feed) + '</b> is so slow at ' + finding.rpm + ' RPM that the bit rubs and gets hot. Use ' + jobGuardSpeed(finding.limit) + ' or more, or a lower RPM.';
     case 'plunge':
       return 'It goes straight down at <b>' + jobGuardSpeed(finding.feed) + '</b>' + line + '. Start with ' + jobGuardSpeed(finding.limit) + ' or less.';
+    case 'lowrpm':
+      return '<b>' + finding.rpm + ' RPM</b> is slower than most routers can go. Is a zero missing?';
     case 'rpm':
       return 'The speed of the router is not in the file. Enter it to check the feed rate.';
     case 'oddfeed':
@@ -461,8 +470,8 @@ function openJobGuardClamps() {
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-thumbtack'></i> Mark clamps and screws",
     content: jobGuardClampTemplate,
-    clsDialog: 'dark',
-    width: 980,
+    clsDialog: 'dark guide',
+    width: 1080,
     overlayClickClose: false,
     actions: [{
       caption: "Back to Check my Job",
@@ -479,7 +488,7 @@ function openJobGuardClamps() {
       }
     }]
   });
-  $('#jobGuardClampBody').closest('.dialog').css('top', '10px');
+  guideReady('#jobGuardClampBody');
   $('.jobGuardUnit').html(jobCheckInches() ? 'in' : 'mm');
   $('#jobGuardClearance').val(jobGuardField(jobGuardSettings().clearance)).on('input', function() {
     var room = jobGuardMm(this);
@@ -612,6 +621,16 @@ function openJobGuardBits() {
   var small = 'style="width: 110px; display: inline-block;"';
   var unitName = jobCheckInches() ? 'in' : 'mm';
 
+  // Where the RPM comes from: the file, the dial of a router, or typed in
+  function speeds(bit) {
+    var now = bit.dial || (bit.rpm ? 'typed' : '');
+    return option('', 'The speed in the file', now) + Object.keys(GuardAnalysis.DIALS).map(function(key) {
+      return GuardAnalysis.DIALS[key].rpm.map(function(rpm, i) {
+        return option(key + ' ' + (i + 1), GuardAnalysis.DIALS[key].name + ' dial ' + (i + 1) + ' (' + rpm + ' RPM)', now);
+      }).join('');
+    }).join('') + option('typed', 'Another speed, in RPM...', now);
+  }
+
   function option(value, text, now) {
     return '<option value="' + value + '"' + (value === now ? ' selected' : '') + '>' + text + '</option>';
   }
@@ -628,7 +647,8 @@ function openJobGuardBits() {
       '<div>Diameter (' + unitName + '): <input class="jobGuardDiameter" type="number" min="0" step="any" ' + small + ' value="' + (bit.diameter ? jobGuardField(bit.diameter) : '') + '"> ' +
       'Cutting edges (flutes): <input class="jobGuardFlutes" type="number" min="1" max="8" step="1" ' + small + ' value="' + (bit.flutes || '') + '"> ' +
       '<span class="jobGuardAngleBox">Angle (degrees): <input class="jobGuardAngle" type="number" min="10" max="170" step="any" ' + small + ' value="' + (bit.angle || 90) + '"></span></div>' +
-      '<div>Router speed in RPM, if you set it by hand: <input class="jobGuardRpm" type="number" min="0" step="any" ' + small + ' value="' + (bit.rpm || '') + '"> <span class="text-small">Empty = the speed in the file</span></div>' +
+      '<div>Router speed: <select class="jobGuardSpeed" style="width: 300px; display: inline-block;">' + speeds(bit) + '</select> ' +
+      '<span class="jobGuardRpmBox"><input class="jobGuardRpm" type="number" min="0" step="any" placeholder="18000" ' + small + ' value="' + (bit.rpm || '') + '"> RPM</span></div>' +
       '<div>Length of the cutting edge (' + unitName + '), if you know it: <input class="jobGuardCutLength" type="number" min="0" step="any" ' + small + ' value="' + (bit.cutLength ? jobGuardField(bit.cutLength) : '') + '"></div></div>';
   });
   html += '<hr class="mt-1 mb-1"><div id="jobGuardBitResult"></div><div class="text-small mt-1">These are careful starting points from published charts for hobby routers, not the limits of your machine. Listen to the cut, and slow down if it chatters.</div></div>';
@@ -636,8 +656,8 @@ function openJobGuardBits() {
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-tachometer-alt'></i> Bit and material",
     content: html,
-    clsDialog: 'dark',
-    width: 760,
+    clsDialog: 'dark guide',
+    width: 860,
     overlayClickClose: false,
     actions: [{
       caption: "Back to Check my Job",
@@ -654,7 +674,7 @@ function openJobGuardBits() {
       }
     }]
   });
-  $('#jobGuardBitBody').closest('.dialog').css('top', '10px');
+  guideReady('#jobGuardBitBody');
   $('#jobGuardBitBody').on('input change', 'input, select', jobGuardSaveBits);
   jobGuardBitUpdate();
   clearInterval(jobGuard.timer);
@@ -673,9 +693,16 @@ function jobGuardSaveBits() {
       type: box.find('.jobGuardType').val(),
       diameter: jobGuardMm(box.find('.jobGuardDiameter')) || 0,
       flutes: parseInt(box.find('.jobGuardFlutes').val()) || 0,
-      rpm: parseFloat(box.find('.jobGuardRpm').val()) || 0,
+      rpm: 0,
+      dial: '',
       cutLength: jobGuardMm(box.find('.jobGuardCutLength')) || 0
     };
+    var speed = box.find('.jobGuardSpeed').val();
+    if (speed == 'typed') bit.rpm = parseFloat(box.find('.jobGuardRpm').val()) || 0;
+    else if (speed) {
+      bit.dial = speed;
+      bit.rpm = GuardAnalysis.DIALS[speed.split(' ')[0]].rpm[speed.split(' ')[1] - 1];
+    }
     var angle = parseFloat(box.find('.jobGuardAngle').val());
     bit.angle = angle >= 10 && angle <= 170 ? angle : 90;
     bits[parts[parseInt(box.attr('data-index'))].key] = bit;
@@ -690,6 +717,7 @@ function jobGuardSaveBits() {
 
 function jobGuardBitUpdate() {
   $('.jobGuardBit').each(function() {
+    $(this).find('.jobGuardRpmBox').toggle($(this).find('.jobGuardSpeed').val() == 'typed');
     $(this).find('.jobGuardAngleBox').toggle($(this).find('.jobGuardType').val() == 'v');
   });
   $('#jobGuardBitResult').html(jobGuardCutHtml(jobGuardCuts(jobCheckSource(), jobCheckAnalyse(), jobCheckMachine())));
@@ -776,7 +804,7 @@ function jobGuardChecklist(source, run) {
   ];
   // A bit change without M6 cannot be guided: the job goes on with the height of the old bit
   if (BitPlan.pauses(source).length) ticks.push('The job stops and waits on the way (M0 or M1), and that is <b>not</b> to change the bit');
-  if (first.complete && first.bit.rpm) ticks.push('The router is set to ' + first.bit.rpm + ' RPM');
+  if (first.complete && first.bit.rpm) ticks.push('The router is set to ' + jobGuardRpmText(first.bit));
 
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-clipboard-list'></i> Before you run",
@@ -785,7 +813,7 @@ function jobGuardChecklist(source, run) {
       }).join('') + jobGuardHoles(source) +
       '<div id="jobGuardAnywayBox" style="display: none;"><hr class="mt-2 mb-2"><label class="fg-red"><input type="checkbox" id="jobGuardAnyway"> <b>Run it anyway.</b> I looked at the red lines above</label></div>' +
       '<hr class="mt-2 mb-2"><label class="text-small"><input type="checkbox" id="jobGuardQuiet"> Only show this when something is wrong</label></div>',
-    clsDialog: 'dark',
+    clsDialog: 'dark guide',
     width: 620,
     overlayClickClose: false,
     actions: [{

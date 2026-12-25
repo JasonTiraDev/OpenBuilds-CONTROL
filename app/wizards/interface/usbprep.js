@@ -109,7 +109,7 @@ function populateFlashDrivePrepForm() {
   //Metro.dialog.open("#usbPrepDialog");
   Metro.dialog.create({
     title: "Prepare USB drive for Interface",
-    clsDialog: "dark",
+    clsDialog: "dark guide",
     totop: "true",
     width: "60%",
     content: interfacePrepToolTemplate,

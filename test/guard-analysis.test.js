@@ -139,6 +139,12 @@ test('usual settings pass, and settings that stall or burn do not', () => {
   assert.deepEqual(judge(job(2540, 3), 'softwood', { ...eighth, rpm: 10000 }), ['fast:warn']);
 });
 
+test('an RPM that is too low to be true is pointed out', () => {
+  const r = measure('G21 G90\nM3 S18000\nG0 X0 Y0 Z5\nG1 Z-1 F300\nG1 X100 F1500');
+  assert.equal(kinds(A.judge(r, { ...quarter, rpm: 2500 }, 'softwood', {}))[0], 'lowrpm:warn');
+  for (const rpm of A.DIALS.makita.rpm) assert.ok(!kinds(A.judge(r, { ...quarter, rpm }, 'softwood', {})).includes('lowrpm:warn'));
+});
+
 test('unknown spindle speed and missing feed are reported', () => {
   assert.deepEqual(kinds(A.judge(measure('G21 G90\nG0 X0 Y0 Z5\nG1 Z-2 F300\nG1 X100 F1500'), quarter, 'softwood', {})), ['rpm:warn']);
   assert.ok(kinds(A.judge(measure('G21 G90\nM3 S18000\nG0 X0 Y0 Z5\nG1 Z-2\nG1 X100'), quarter, 'softwood', {})).includes('nofeed:bad'));

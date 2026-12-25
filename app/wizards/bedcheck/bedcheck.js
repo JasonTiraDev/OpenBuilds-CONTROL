@@ -44,7 +44,7 @@ var bedCheckTemplate = `
       <button class="button mini bedCheckMove" onclick="bedCheckJog('X', -1)">X-</button><button class="button mini bedCheckMove" onclick="bedCheckJog('X', 1)">X+</button>
       <button class="button mini bedCheckMove" onclick="bedCheckJog('Y', -1)">Y-</button><button class="button mini bedCheckMove" onclick="bedCheckJog('Y', 1)">Y+</button>
       <button class="button mini bedCheckMove bedCheckDown" onclick="bedCheckJog('Z', -1)">Z down</button><button class="button mini bedCheckMove" onclick="bedCheckJog('Z', 1)">Z up</button>
-      <select id="bedCheckStep" class="input-small" style="display: inline-block; width: 100px;"><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="25">25 mm</option><option value="100">100 mm</option></select>
+      <select id="bedCheckStep" class="input-small" style="display: inline-block; width: 120px;"><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="25">25 mm</option><option value="100">100 mm</option></select>
     </div>
     <hr class="mt-1 mb-1">
     <b>3. Test the contact</b>
@@ -54,7 +54,7 @@ var bedCheckTemplate = `
     <div id="bedCheckMap"></div>
     <div id="bedCheckStatus" class="mt-1 mb-1"></div>
     <button class="button success" id="bedCheckStart" onclick="bedCheckStart()">Go</button>
-    <button class="button alert" onclick="bedCheckStop()">Stop</button>
+    <button class="button alert guideStop" onclick="bedCheckStop()">Stop</button>
     <button class="button" id="bedCheckAgain" onclick="bedCheckReset()">Start over</button>
     <div id="bedCheckLast" class="text-small"></div>
   </div>
@@ -66,8 +66,8 @@ function openBedCheck(mode) {
   Metro.dialog.create({
     title: mode == 'tram' ? "<i class='fas fa-fw fa-ruler-combined'></i> Is the spindle square? (tram)" : "<i class='fas fa-fw fa-ruler-horizontal'></i> Is the bed level?",
     content: bedCheckTemplate,
-    clsDialog: 'dark',
-    width: 980,
+    clsDialog: 'dark guide',
+    width: 1080,
     overlayClickClose: false,
     closeButton: false,
     actions: [{
@@ -76,7 +76,7 @@ function openBedCheck(mode) {
       onclick: function() {}
     }]
   });
-  $('#bedCheckBody').closest('.dialog').css('top', '10px'); // keep the stop button in view
+  guideReady('#bedCheckBody');
   $('.bedCheckLevel').toggle(mode == 'level');
   $('.bedCheckTram').toggle(mode == 'tram');
   var saved = bedCheckSaved('Settings');

@@ -20,7 +20,7 @@ var jobCheckTemplate = `
     <div id="jobCheckNotes" class="mt-2"></div>
     <hr class="mt-1 mb-1">
     <b>7. Trace it in the air</b>
-    <div class="text-small">The spindle is switched off first. Keep a hand near the stop button.</div>
+    <div class="text-small">The spindle is switched off first. Keep a hand near the Stop button, at the bottom.</div>
     <select id="jobCheckHeight" class="input-small">
       <option value="top">As high as the machine goes (safest)</option>
       <option value="job">At the job's own safe height</option>
@@ -30,7 +30,7 @@ var jobCheckTemplate = `
     <button class="button mini success jobCheckMove" onclick="jobCheckTrace('box')">Trace box</button>
     <button class="button mini success jobCheckMove" onclick="jobCheckTrace('outline')">Trace outline</button>
     <button class="button mini success jobCheckMove" onclick="jobCheckGoTo('first')">Go above first cut</button>
-    <button class="button mini alert" onclick="cancelJog()">Stop moving</button>
+    <button class="button alert guideStop" onclick="cancelJog()">Stop moving</button>
   </div>
   <div class="cell-md-6">
     <div id="jobCheckHome"></div>
@@ -51,7 +51,7 @@ var jobCheckTemplate = `
     <div id="jobGuardClampStatus"></div>
     <hr class="mt-1 mb-1">
     <b>6. Speed and depth</b>
-    <button class="button mini outline" onclick="openJobGuardBits()">Bit and material</button>
+    <button class="button mini primary" onclick="openJobGuardBits()">Bit and material</button>
     <div id="jobGuardCutStatus"></div>
   </div>
 </div>`;
@@ -135,8 +135,8 @@ function openJobCheck() {
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-clipboard-check'></i> Check my Job",
     content: jobCheckTemplate,
-    clsDialog: 'dark',
-    width: 980,
+    clsDialog: 'dark guide',
+    width: 1080,
     overlayClickClose: false,
     actions: [{
       caption: "Close",
@@ -146,7 +146,7 @@ function openJobCheck() {
       }
     }]
   });
-  $('#jobCheckBody').closest('.dialog').css('top', '10px'); // keep the stop button in view
+  guideReady('#jobCheckBody');
   $('.jobCheckUnit').html(jobCheckInches() ? 'in' : 'mm');
   $('#jobCheckHeight').on('change', function() {
     $('#jobCheckClear').prop('checked', false);

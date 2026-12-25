@@ -55,7 +55,7 @@ var probePrepTemplate = `
       <button class="button mini probePrepMove" onclick="probePrepJog('X', -1)">X-</button><button class="button mini probePrepMove" onclick="probePrepJog('X', 1)">X+</button>
       <button class="button mini probePrepMove" onclick="probePrepJog('Y', -1)">Y-</button><button class="button mini probePrepMove" onclick="probePrepJog('Y', 1)">Y+</button>
       <button class="button mini probePrepMove probePrepDown" onclick="probePrepJog('Z', -1)">Z down</button><button class="button mini probePrepMove" onclick="probePrepJog('Z', 1)">Z up</button>
-      <select id="probePrepStep" class="input-small" style="display: inline-block; width: 100px;"><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="25">25 mm</option><option value="100">100 mm</option></select>
+      <select id="probePrepStep" class="input-small" style="display: inline-block; width: 120px;"><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="25">25 mm</option><option value="100">100 mm</option></select>
     </div>
     <hr class="mt-1 mb-1">
     <b>3. Test the contact</b>
@@ -64,7 +64,7 @@ var probePrepTemplate = `
     <b>4. Probe</b>
     <div id="probePrepStatus"></div>
     <button class="button success" id="probePrepStart" onclick="probePrepStart()">Probe</button>
-    <button class="button alert" onclick="probeStop()">Stop</button>
+    <button class="button alert guideStop" onclick="probeStop()">Stop</button>
     <button class="button primary" id="probePrepNext" onclick="probePrepCheckJob()">Plate and clip are off: check my job</button>
   </div>
 </div>`;
@@ -126,8 +126,8 @@ function openProbePrep(next) {
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-podcast fa-rotate-180'></i> Probe Prep",
     content: probePrepTemplate,
-    clsDialog: 'dark',
-    width: 980,
+    clsDialog: 'dark guide',
+    width: 1080,
     overlayClickClose: false,
     closeButton: false,
     actions: [{
@@ -136,7 +136,7 @@ function openProbePrep(next) {
       onclick: function() {}
     }]
   });
-  $('#probePrepBody').closest('.dialog').css('top', '10px');
+  guideReady('#probePrepBody');
   if (next) $('#probePrepNext').html('Plate and clip are off: go on');
   $('.probePrepUnit').html(unit == 'in' ? 'in' : 'mm');
   probePrep.phase = 'ready';

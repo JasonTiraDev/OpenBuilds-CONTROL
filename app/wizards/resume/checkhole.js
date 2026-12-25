@@ -16,7 +16,7 @@ var checkHole = {
   result: false
 };
 
-var checkHoleSteps = '<select class="input-small checkHoleStep" style="display: inline-block; width: 100px;"><option value="0.1">0.1 mm</option><option value="0.5" selected>0.5 mm</option><option value="1">1 mm</option><option value="5">5 mm</option></select>';
+var checkHoleSteps = '<select class="input-small checkHoleStep" style="display: inline-block; width: 120px;"><option value="0.1">0.1 mm</option><option value="0.5" selected>0.5 mm</option><option value="1">1 mm</option><option value="5">5 mm</option></select>';
 
 // The holes that belong to the file that is open and to the zero that is set now, or false
 function checkHoleSaved(print) {
@@ -38,7 +38,7 @@ function checkHoleDialog(title, content) {
   Metro.dialog.create({
     title: title,
     content: content,
-    clsDialog: 'dark',
+    clsDialog: 'dark guide',
     width: 900,
     overlayClickClose: false,
     closeButton: false,
@@ -50,7 +50,7 @@ function checkHoleDialog(title, content) {
       }
     }]
   });
-  $('#checkHoleBody').closest('.dialog').css('top', '10px');
+  guideReady('#checkHoleBody');
   $('.checkHoleUnit').html(jobCheckInches() ? 'in' : 'mm');
   clearInterval(checkHole.timer);
 }
@@ -105,7 +105,7 @@ function openCheckHoles(next) {
     <hr class="mt-1 mb-1">
     <label><input type="checkbox" id="checkHoleClear"> There is no screw or clamp in these places, the plate and clip are off, and the <b>spindle can start</b></label><br>
     <button class="button success" id="checkHoleDrill" onclick="checkHoleDrill()">Drill both holes</button>
-    <button class="button alert" onclick="checkHoleStop()">Stop</button>
+    <button class="button alert guideStop" onclick="checkHoleStop()">Stop</button>
     <div id="checkHoleStatus"></div>
   </div>
 </div>`);
@@ -340,7 +340,7 @@ function openCheckHoleTest(data, next) {
     </ol>
     <div id="checkHoleOff"></div>
     <button class="button success checkHoleMove" id="checkHoleFits" onclick="checkHoleFits()">It fits in the hole here</button>
-    <button class="button alert" onclick="cancelJog()">Stop</button>
+    <button class="button alert guideStop" onclick="cancelJog()">Stop</button>
     <button class="button checkHoleMove" onclick="checkHoleSkip()">This hole is gone</button>
   </div>
   <div id="checkHoleResult"></div>

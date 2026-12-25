@@ -64,7 +64,7 @@ var bitChangeTemplate = `
     <button class="button mini bitChangeMove" onclick="bitChangeJog('X', -1)">X-</button><button class="button mini bitChangeMove" onclick="bitChangeJog('X', 1)">X+</button>
     <button class="button mini bitChangeMove" onclick="bitChangeJog('Y', -1)">Y-</button><button class="button mini bitChangeMove" onclick="bitChangeJog('Y', 1)">Y+</button>
     <button class="button mini bitChangeMove bitChangeDown" onclick="bitChangeJog('Z', -1)">Z down</button><button class="button mini bitChangeMove" onclick="bitChangeJog('Z', 1)">Z up</button>
-    <select id="bitChangeSize" class="input-small" style="display: inline-block; width: 100px;"><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="25">25 mm</option><option value="100">100 mm</option></select>
+    <select id="bitChangeSize" class="input-small" style="display: inline-block; width: 120px;"><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5" selected>5 mm</option><option value="25">25 mm</option><option value="100">100 mm</option></select>
     <hr class="mt-1 mb-1">
     <div id="bitChangeContact"></div>
     <button class="button success" id="bitChangeProbe" onclick="bitChangeProbe()">Probe</button>
@@ -150,7 +150,7 @@ function bitChangeRunJob(source, send) {
     Metro.dialog.create({
       title: "<i class='fas fa-exclamation-triangle fg-red'></i> The motors would let go",
       content: '<div>This job stops to change the bit. The motors have to hold their position while you do that, but they are set to switch off when the machine stands still ($1).</div>',
-      clsDialog: 'dark',
+      clsDialog: 'dark guide',
       actions: [{
         caption: "Keep the motors on, and start",
         cls: "js-dialog-close success",
@@ -245,13 +245,13 @@ function bitChangeOpen() {
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-exchange-alt'></i> Bit Change",
     content: bitChangeTemplate,
-    clsDialog: 'dark',
-    width: 760,
+    clsDialog: 'dark guide',
+    width: 860,
     overlayClickClose: false,
     closeButton: false,
     actions: [{
       caption: "Stop",
-      cls: "alert",
+      cls: "alert guideStop",
       onclick: function() {
         probeStop();
       }
@@ -265,7 +265,7 @@ function bitChangeOpen() {
       }
     }]
   });
-  $('#bitChangeBody').closest('.dialog').css('top', '10px');
+  guideReady('#bitChangeBody');
   $('.bitChangeUnit').html(unit == 'in' ? 'in' : 'mm');
   $('.bitChangeInJob').toggle(!!bitChange.parts);
   if (bitChange.parts) {
