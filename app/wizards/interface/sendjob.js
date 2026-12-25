@@ -1,6 +1,7 @@
 // Send to Interface: checks the open job, then writes it and a trace of its outline to the USB flashdrive
 
 var sendJobDrive = false;
+var sendJobTimer = false;
 
 var sendJobTemplate = `
 <div id="sendJobBody">
@@ -27,7 +28,7 @@ var sendJobTemplate = `
       <hr>
       <b>At the machine</b>
       <ol class="text-small">
-        <li>Home the machine, then set X, Y and Z zero. Take the probe plate and magnet away.</li>
+        <li>Home the machine, then set X, Y and Z zero. For Z only, lay the plate <b>upside down</b> if it is not on a corner. Take the probe plate and magnet away.</li>
         <li>Run <b id="sendJobTraceName"></b> first. It homes again, raises the bit, and draws the edge of the job in the air with the spindle off. Keep a hand near the power switch.</li>
         <li>If it went where you expected, run <b id="sendJobJobName"></b>. This is the real cut.</li>
       </ol>
@@ -116,6 +117,17 @@ function sendJobUpdate() {
   html = html.concat(prepared.warnings.map(function(text) {
     return jobCheckIcon() + text;
   }));
+  // Interface cannot warn during the job, so everything that does not depend on the zero is checked here
+  var source = jobCheckSource();
+  var pauses = BitPlan.pauses(source);
+  if (pauses.length) html.push(jobCheckIcon() + "The file stops and waits at line " + pauses.slice(0, 5).join(", ") + " (M0 or M1). If that is to <b>change the bit</b>, save one file for each bit instead, and probe Z again after every change.");
+  var cuts = jobGuardCuts(source, jobCheckAnalyse(), jobCheckMachine());
+  html.push(jobGuardCutHtml(cuts));
+  if (jobGuardSettings().zones.length) html.push(jobCheckIcon() + "Interface does not know about the clamps and screws that you marked, and go to zero on Interface only lifts the bit 5 mm. Raise it yourself first, and watch the clamps during the trace.");
+  clearTimeout(sendJobTimer);
+  if (cuts.state == 'busy') sendJobTimer = setTimeout(function() {
+    if ($("#sendJobBody").length) sendJobUpdate();
+  }, 500);
   $("#sendJobCheck").html(html.join("<br>"));
   $("#sendJobResult").empty();
   $(".sendJobCopyBtn").prop("disabled", prepared.blockers.length > 0 || !sendJobDrive);
