@@ -329,11 +329,7 @@ function bindKeys() {
       $(document).bind('keydown', keyboardShortcuts.playpause, function(e) {
         e.preventDefault();
         if (laststatus.comms.connectionStatus == 1 || laststatus.comms.connectionStatus == 2) {
-          socket.emit('runJob', {
-            data: editor.getValue(),
-            isJob: true,
-            fileName: ""
-          });
+          runJobFile(); // same checks as the Run Job button
         } else if (laststatus.comms.connectionStatus == 3) {
           socket.emit('pause', true);
         } else if (laststatus.comms.connectionStatus == 4) {
