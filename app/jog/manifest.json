@@ -1,6 +1,6 @@
 {
-    "name": "Groove Control Jog",
-    "short_name": "Groove Control Jog",
+    "name": "Guided CNC Jog",
+    "short_name": "Guided CNC Jog",
     "icons": [
         {
             "src": "/android-chrome-192x192.png",

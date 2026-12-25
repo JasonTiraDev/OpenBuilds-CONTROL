@@ -139,7 +139,7 @@ function onSocketDisconnect() {
   console.log("WEBSOCKET DISCONNECTED")
   const icon = ''
   const source = "websocket"
-  const string = "Disconnected. Groove Control probably quit or crashed"
+  const string = "Disconnected. Guided CNC probably quit or crashed"
   const printLogCls = "fg-darkRed"
   printLogModern(icon, source, string, printLogCls)
   $('#websocketstatus').html("Disconnected")
@@ -679,7 +679,7 @@ function initSocket() {
   socket = io.connect(serverURL, {timeout: 60000, auth: {room: room}});
   const icon = ''
   const source = "Welcome"
-  const string = "Groove Control Started Successfully"
+  const string = "Guided CNC Started Successfully"
   const printLogCls = "fg-darkGreen"
   printLogModern(icon, source, string, printLogCls)
 

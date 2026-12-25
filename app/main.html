@@ -2,7 +2,7 @@
 <html lang="en">
 
   <head>
-    <title>Groove Control</title>
+    <title>Guided CNC</title>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
     <meta name="author" content="">
@@ -35,8 +35,8 @@
 
     <div class="window bd-black" style="height: 100vh; overflow-y: hidden;">
       <div id="windowtitlebar" class="window-caption bg-black bd-black" style="-webkit-app-region: drag; height: 42px; padding-left: 3px;">
-        <span><img src="./img/groove-control-logo.svg" height="40" /></span>
-        <span class="title" id="windowtitle" style="padding-left: 10px;">Groove Control</span>
+        <span style="white-space:nowrap;"><img src="./icon_guided.png" height="32" style="vertical-align:middle; margin:0 6px 0 4px;" /><b style="font-size:20px; vertical-align:middle;">Guided CNC</b> <small style="vertical-align:middle;">based on Groove Control</small></span>
+        <span class="title" id="windowtitle" style="padding-left: 10px;">Guided CNC</span>
 
         <div class="buttons" style="-webkit-app-region: no-drag">
           <span data-tippy-content="Minimize" class="btn-custom" onclick="socket.emit('minimize')"><i class="fas fa-window-minimize"></i></span>
@@ -422,7 +422,7 @@
                 </button>
 
                 <div>
-                  <button id="" class="ribbon-button dropdown-toggle" data-tippy-content="Load settings from a file or from Groove Control's internal backup history">
+                  <button id="" class="ribbon-button dropdown-toggle" data-tippy-content="Load settings from a file or from Guided CNC's internal backup history">
                     <span class="icon">
                       <span class="fa-layers fa-fw">
                         <i class="fas fa-upload"></i>
@@ -503,12 +503,18 @@
 
             <div class="section" id="section-troubleshooting">
               <div class="group">
-                <button class="ribbon-button" onclick="socket.emit('opengroove', true);" data-tippy-content="Visit Groove Control website">
+                <button class="ribbon-button" onclick="socket.emit('opengroove', true);" data-tippy-content="Groove Control by Ivo Beltchev, the app that Guided CNC is based on">
                   <span class="icon" style="justify-items:center;">
                     <img class="light_theme_only" src="./img/groove-logo_b.svg">
                     <img class="dark_theme_only" src="./img/groove-logo_w.svg">
                   </span>
                   <span class="caption">Groove<br>Control</span>
+                </button>
+                <button class="ribbon-button" onclick="socket.emit('openguided', true);" data-tippy-content="Guided CNC is an unofficial test version, made by adding guides and checks to Groove Control.<br>This opens the page with the newest test version">
+                  <span class="icon">
+                    <i class="fas fa-clipboard-check"></i>
+                  </span>
+                  <span class="caption">Guided<br>CNC</span>
                 </button>
                 <span class="title">Website</span>
               </div>
@@ -519,15 +525,6 @@
                     <i class="fas fa-book"></i>
                   </span>
                   <span class="caption">Groove<br>Docs</span>
-                </button>
-                <button class="ribbon-button" onclick="socket.emit('openforum');" data-tippy-content="Visit Groove Control discussion forum">
-                  <span class="icon">
-                    <span class="fa-layers fa-fw">
-                      <i class="far fa-comment-alt"></i>
-                      <i class="fas fa-question" data-fa-transform="shrink-8 up-1"></i>
-                    </span>
-                  </span>
-                  <span class="caption">Groove<br>Forum</span>
                 </button>
                 <div>
                   <button class="ribbon-button dropdown-toggle" data-tippy-content="A collection of helpful CNC websites">

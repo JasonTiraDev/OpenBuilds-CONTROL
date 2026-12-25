@@ -1,25 +1,19 @@
 {
-  "name": "GrooveControl",
+  "name": "guided-cnc",
   "version": "1.1.0",
   "license": "GPL-3.0",
-  "description": "GrooveControl G-code Sender",
-  "author": "github.com/ivomirb <cnc@ibeltchev.com>",
-  "resolutions": {
-    "@electron/notarize": "2.3.2"
-  },
+  "description": "Guided CNC: an unofficial test version of Groove Control with guided setup and checks",
+  "author": "JasonTiraDev, based on Groove Control by Ivo Beltchev",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "electron": "^44.5.1",
     "electron-builder": "^26.15.3",
-    "electron-builder-notarize": "latest",
-    "electron-rebuild": "^3.2.9",
     "eslint": "^10.12.0",
     "globals": "^17.13.0",
     "ncp": "^2.0.0"
   },
   "dependencies": {
     "detect-rpi": "^1.6.0",
-    "electron-updater": "^6.6.2",
     "evilscan": "^1.9.1",
     "express": "^4.18.1",
     "https": "^1.0.0",
@@ -41,26 +35,19 @@
   "type": "module",
   "main": "./src/main.js",
   "scripts": {
-    "start": "echo \"Error: no start script specified\" && exit 0",
-    "test": "echo \"Error: no test specified\" && exit 0",
-    "release": "echo \"When you want to create a new release, follow these steps:\" && echo \"1) Update the version in your project's package.json file (e.g. 1.0.3xx)\" && echo \"2) Commit that change (git commit -am v1.0.3xx)\" && echo \"3) Push your changes to GitHub (git push)\"",
+    "test": "node --test \"test/*.mjs\"",
     "run-local": "electron .",
-    "postinstall": "electron-builder install-app-deps"
+    "dist": "electron-builder --publish never"
   },
   "keywords": [
     "usb"
   ],
-  "repository": "https://github.com/ivomirb/GrooveControl",
+  "repository": "https://github.com/JasonTiraDev/OpenBuilds-CONTROL",
   "build": {
-    "publish": [
-      {
-        "provider": "github",
-        "vPrefixedTagName": true
-      }
-    ],
-    "icon": "build/icons_w2/icon_w2.icns",
-    "appId": "groove.control",
-    "productName": "GrooveControl",
+    "publish": null,
+    "icon": "build/guided/icon.icns",
+    "appId": "io.github.jasontiradev.guided-cnc",
+    "productName": "Guided CNC",
     "asar": true,
     "nsis": {
       "oneClick": false,
@@ -68,71 +55,28 @@
       "allowToChangeInstallationDirectory": true,
       "allowElevation": true,
       "license": "build/licence.txt",
-      "installerIcon": "build/icons_w2/icon_w2.ico",
-      "installerSidebar": "build/installerSidebar.bmp",
-      "artifactName": "${productName}-Setup-${version}.${ext}",
-      "include": "build/installer.nsh"
+      "installerIcon": "build/guided/icon.ico",
+      "artifactName": "Guided-CNC-Windows-${version}.${ext}"
     },
     "files": [
       "**/*",
-      "ssl/**/*",
-      "firmware/**/*",
-      "CHANGELOG.txt",
-      "!icons_b/*",
-      "!icons_w/*",
-      ""
-    ],
-    "extraFiles": [
-      "ssl"
+      "!test",
+      "!.github",
+      "!docs",
+      "!UsefulMacros"
     ],
     "asarUnpack": [],
     "mac": {
-      "icon": "build/icons_w2/icon_w2.icns",
+      "icon": "build/guided/icon.icns",
       "category": "public.app-category.graphics-design",
-      "entitlements": "build/entitlements.mac.plist",
-      "entitlementsInherit": "build/entitlements.mac.plist",
-      "hardenedRuntime": true,
-      "gatekeeperAssess": false,
-      "notarize": false,
       "target": {
-        "target": "default",
+        "target": "dmg",
         "arch": [
           "x64",
           "arm64"
         ]
       },
-      "fileAssociations": [
-        {
-          "ext": "gcode",
-          "name": "G-code File",
-          "description": "G-code File",
-          "role": "Viewer"
-        },
-        {
-          "ext": "gc",
-          "name": "G-code File",
-          "description": "G-code File",
-          "role": "Viewer"
-        },
-        {
-          "ext": "tap",
-          "name": "G-code File",
-          "description": "G-code File",
-          "role": "Viewer"
-        },
-        {
-          "ext": "nc",
-          "name": "G-code File",
-          "description": "G-code File",
-          "role": "Viewer"
-        },
-        {
-          "ext": "cnc",
-          "name": "G-code File",
-          "description": "G-code File",
-          "role": "Viewer"
-        }
-      ]
+      "identity": null
     },
     "win": {
       "target": [
@@ -144,50 +88,11 @@
         }
       ],
       "verifyUpdateCodeSignature": false,
-      "icon": "build/icons_w2/icon_w2.ico"
-    },
-    "linux": {
-      "icon": "build/icons_w2",
-      "target": [
-        "deb",
-        "AppImage"
-      ],
-      "fileAssociations": [
-        {
-          "ext": "gcode",
-          "name": "G-code File",
-          "description": "G-code File",
-          "role": "Viewer"
-        },
-        {
-          "ext": "gc",
-          "name": "G-code File",
-          "description": "G-code File",
-          "role": "Viewer"
-        },
-        {
-          "ext": "tap",
-          "name": "G-code File",
-          "description": "G-code File",
-          "role": "Viewer"
-        },
-        {
-          "ext": "nc",
-          "name": "G-code File",
-          "description": "G-code File",
-          "role": "Viewer"
-        },
-        {
-          "ext": "cnc",
-          "name": "G-code File",
-          "description": "G-code File",
-          "role": "Viewer"
-        }
-      ]
+      "icon": "build/guided/icon.ico"
     },
     "dmg": {
       "sign": false,
-      "icon": "build/icons_w2/icon_w2.icns",
+      "icon": "build/guided/icon.icns",
       "contents": [
         {
           "x": 410,
@@ -200,13 +105,17 @@
           "y": 150,
           "type": "file"
         }
-      ]
-    }
+      ],
+      "artifactName": "Guided-CNC-Mac-${arch}-${version}.${ext}"
+    },
+    "afterPack": "./build/adhoc-sign.cjs",
+    "npmRebuild": false
   },
   "allowScripts": {
     "__comment": "These seem necessary when installing the required packages",
     "lzma-native@8.0.6": true,
     "@serialport/bindings-cpp@12.0.1": true,
     "electron-winstaller@5.4.0": true
-  }
+  },
+  "homepage": "https://github.com/JasonTiraDev/OpenBuilds-CONTROL"
 }

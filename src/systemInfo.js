@@ -116,7 +116,7 @@ function showGpuInfo() {
     center: true,
     resizable: true,
     maximizable: true,
-    title: "Groove Control: Chromium's GPU Report",
+    title: "Guided CNC: Chromium's GPU Report",
     frame: true,
     autoHideMenuBar: true,
     icon: nativeImage.createFromPath(

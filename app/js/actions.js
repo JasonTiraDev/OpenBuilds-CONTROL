@@ -741,7 +741,7 @@ function shortcutsReference() {
 
   Metro.dialog.create({
     clsDialog: 'dark',
-    title: "Groove Controls",
+    title: "Guided CNCs",
     content: content,
     width: 650,
     onClose: function () {
@@ -764,7 +764,7 @@ function shortcutsReference() {
 
   let printContent = `
 <div class="print-document">
-  <h3 style="margin-top:0px;">Groove Controls</h3>
+  <h3 style="margin-top:0px;">Guided CNCs</h3>
   <div style="column-count:2; column-gap:28px; column-fill:` + (rowCount > 20 ? "balance" : "auto") + `; width:100%; font-size:12px;">
     ` + shortcutsTable + `
   </div>

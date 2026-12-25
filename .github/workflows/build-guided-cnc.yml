@@ -1,0 +1,92 @@
+name: Build Guided CNC
+
+# Every push to the guided-cnc branch gives a test version under Releases, with a Windows and two Mac installers.
+# It stays a hidden draft unless the tests pass and the built app starts on both Windows and Mac.
+on:
+  push:
+    branches: [guided-cnc]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-guided-cnc
+
+env:
+  TAG: guided-cnc-${{ github.run_number }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm test
+      - name: Make a draft release
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Guided CNC test version ${{ github.run_number }}" --notes-file .github/release-notes.md
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false # so that one run shows what is wrong on both
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Set the version
+        run: |
+          VERSION="$(node -p "require('./package.json').version")-test.${{ github.run_number }}"
+          npm version "$VERSION" --no-git-tag-version
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Install it and start it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-Item dist/Guided-CNC-Windows-*.exe).FullName
+          $install = Start-Process -Wait -PassThru -FilePath $setup -ArgumentList '/S', '/currentuser'
+          Write-Host "The installer ended with $($install.ExitCode)"
+          $places = "$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x86)}
+          $app = Get-ChildItem $places -Recurse -Depth 2 -Filter 'Guided CNC.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $app) {
+            Get-ChildItem "$env:LOCALAPPDATA\Programs" | Out-String | Write-Host
+            Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object DisplayName -like 'Guided*' | Out-String | Write-Host
+            Get-ChildItem dist, dist/win-unpacked | Out-String | Write-Host
+            throw 'The installer did not install the app'
+          }
+          Write-Host "Installed at $($app.FullName)"
+          node .github/smoke-test.mjs $app.FullName $env:VERSION
+          exit $LASTEXITCODE
+      - name: Start it from the disk image (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/dmg dist/Guided-CNC-Mac-arm64-*.dmg
+          cp -R "/tmp/dmg/Guided CNC.app" /tmp/
+          codesign --verify --deep --strict "/tmp/Guided CNC.app"
+          node .github/smoke-test.mjs "/tmp/Guided CNC.app/Contents/MacOS/Guided CNC" "$VERSION"
+      - run: gh release upload "$TAG" dist/Guided-CNC-* --clobber
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release edit "$TAG" --draft=false --prerelease

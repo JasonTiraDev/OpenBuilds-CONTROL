@@ -71,6 +71,7 @@ import {
 
 // Global variables
 const iconPathW = path.join(rootDir, 'app/icon_w.png');
+const iconPathApp = path.join(rootDir, 'app/icon_guided.png');
 const iconPathB = path.join(rootDir, 'app/icon_b.png');
 
 var devMode = false;
@@ -264,7 +265,7 @@ function createTrayIcon() {
       click: showJogWindow
     },
     {
-      label: 'Quit Groove Control',
+      label: 'Quit Guided CNC',
       click: exitApp
     }];
     if (process.platform == 'win32' || process.platform == 'linux') {
@@ -299,14 +300,14 @@ function createTrayIcon() {
 
     if (appIcon) {
       appIcon.displayBalloon({
-        icon: nativeImage.createFromPath(iconPathW),
-        title: "Groove Control Started",
-        content: "Groove Control has started successfully"
+        icon: nativeImage.createFromPath(iconPathApp),
+        title: "Guided CNC Started",
+        content: "Guided CNC has started successfully"
       })
     }
   } else { // darwin
     const dockMenu = Menu.buildFromTemplate([{
-      label: 'Quit Groove Control',
+      label: 'Quit Guided CNC',
       click: exitApp,
     }])
     electronApp.dock.setMenu(dockMenu)
@@ -385,11 +386,11 @@ function createJogWindow() {
     center: true,
     resizable: true,
     maximizable: true,
-    title: "Groove Control ",
+    title: "Guided CNC ",
     name: PERSISTED_STATE_TAG,
     frame: false,
     autoHideMenuBar: true,
-    icon: nativeImage.createFromPath(iconPathW),
+    icon: nativeImage.createFromPath(iconPathApp),
     webgl: true,
     experimentalFeatures: true,
     experimentalCanvasFeatures: true,
@@ -460,7 +461,7 @@ function showJogWindow() {
 }
 
 function initElectron() {
-  electronApp.setAppUserModelId("groove.control")
+  electronApp.setAppUserModelId("io.github.jasontiradev.guided-cnc")
   electronApp.commandLine.appendSwitch('ignore-gpu-blacklist')
   electronApp.commandLine.appendSwitch('enable-gpu-rasterization')
   electronApp.commandLine.appendSwitch('enable-zero-copy')
@@ -500,6 +501,10 @@ function initElectron() {
 }
 
 function onConnection(socket) {
+  socket.on('openguided', function() {
+    shell.openExternal('https://github.com/JasonTiraDev/OpenBuilds-CONTROL/releases')
+  });
+
   socket.on('opengroove', function() {
     shell.openExternal('https://github.com/ivomirb/GrooveControl')
   });
@@ -527,10 +532,6 @@ function onConnection(socket) {
         shell.openExternal('https://www.cnccookbook.com/g-code-m-code-command-list-cnc-mills/');
         break;
     }
-  });
-
-  socket.on('openforum', function() {
-    shell.openExternal('https://github.com/ivomirb/GrooveControl/discussions')
   });
 
   socket.on('openheightmap', function() {
@@ -595,7 +596,7 @@ function main() {
   initGrblSender();
   initGrblUtilities();
 
-  initUpdate(electronApp.isPackaged);
+  initUpdate();
 
   // must be the last module to start the server once all handlers are registered
   initServer();

@@ -1,3 +1,19 @@
+# Guided CNC
+
+An unofficial test version of [Groove Control](https://github.com/ivomirb/GrooveControl) with guided setup and checks for
+people who aren't CNC experts. It is made for personal use and shared as it is. It is not made or supported by the
+developer of Groove Control or by OpenBuilds, so please don't report its problems to them.
+
+**Credit:** nearly all of this app is [Groove Control 1.1.0](https://github.com/ivomirb/GrooveControl) by Ivo Beltchev, which
+grew out of OpenBuilds CONTROL. Changed since December 2026: the guides and checks were added, the name and the icon are
+different, and the automatic updates were removed. It has the same [license](LICENSE), GPL-3.0.
+
+**Tested on a simulated grblHAL machine only.** It has not run on a real machine yet.
+
+Everything below is the original README of Groove Control. Its downloads are of the original, without the guides.
+
+---
+
 ![Groove Control](docs/groove-control-logo.png)
 
 Groove Control is a G-code sender software for CNC machines running Grbl, GrblHAL, and FluidNC.

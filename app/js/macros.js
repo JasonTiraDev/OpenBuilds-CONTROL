@@ -444,7 +444,7 @@ function executeJS(js) {
 function runJsMacro(macroIdx) {
   const macro = buttonsarray[macroIdx];
   if (macro.jsrunonstartup) {
-    Metro.toast.create("Macro <b>" + macro.title + "</b> is an autorun macro, it runs when Groove Control starts. You cannot run it using the button.", null, 3000, "bg-darkRed fg-white")
+    Metro.toast.create("Macro <b>" + macro.title + "</b> is an autorun macro, it runs when Guided CNC starts. You cannot run it using the button.", null, 3000, "bg-darkRed fg-white")
   } else {
     executeJS(macro.javascript);
   }
@@ -460,7 +460,7 @@ function runMacro(macroIdx) {
     sendGcode(macro.gcode);
   } else if (macro.codetype == "javascript") {
     if (macro.jsrunonstartup) {
-      Metro.toast.create("Macro <b>" + macro.title + "</b> is an autorun macro and runs when Groove Control starts. You cannot run it manually.", null, 3000, "bg-darkRed fg-white")
+      Metro.toast.create("Macro <b>" + macro.title + "</b> is an autorun macro and runs when Guided CNC starts. You cannot run it manually.", null, 3000, "bg-darkRed fg-white")
     } else if (laststatus && laststatus.comms.connectionStatus == 3 && !macro.jsrunalways) {
       Metro.toast.create("Macro <b>" + macro.title + "</b> is not allowed to run while a job is in progress.", null, 3000, "bg-darkRed fg-white")
     } else {

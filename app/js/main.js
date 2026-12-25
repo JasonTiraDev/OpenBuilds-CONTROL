@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_NAME = "Groove Control";
+const APP_NAME = "Guided CNC";
 const APP_VERSION = 1001.000; // 1.1.0 (convenient way to represent the version as a number)
 
 var currentGcode = ""; // this should always match what is in the 3d view, but the editor contents may be different
@@ -47,16 +47,10 @@ function animateSplash() {
   setTimeout(function() {
     $('#splash').fadeOut(500);
   }, 1500);
-
-  const splashSvg = document.getElementById('logosplash');
-  splashSvg.querySelector("#animation1").beginElement();
-  splashSvg.querySelector("#animation2").beginElement();
 }
 
-async function initSplash() {
-  const svgImage = await fetch('./img/groove-control-logo_anim.svg');
-  const svgSrc = await svgImage.text();
-  $('#logosplash').html(svgSrc);
+function initSplash() {
+  $('#logosplash').html(`<img src="./icon_guided.png" style="width:128px"><h1 class="fg-white">Guided CNC</h1><span class="fg-white">Based on Groove Control by Ivo Beltchev</span>`);
   animateSplash();
 }
 

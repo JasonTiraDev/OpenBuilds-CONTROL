@@ -217,7 +217,7 @@ function jobCheckNotesHtml(result) {
     notes.push(jobCheckIcon('bad') + result.rapidsBelowZero + ' rapid move(s) travel sideways below Z0.');
   }
   if (result.toolChanges) {
-    notes.push(jobCheckIcon('bad') + 'The file has ' + result.toolChanges + ' tool change command(s) (M6). Groove Control does not guide you through a bit change yet, so export one file for each bit.');
+    notes.push(jobCheckIcon('bad') + 'The file has ' + result.toolChanges + ' tool change command(s) (M6). Guided CNC does not guide you through a bit change yet, so export one file for each bit.');
   }
   if (result.probes) {
     notes.push(jobCheckIcon() + 'The file runs a probe.');
