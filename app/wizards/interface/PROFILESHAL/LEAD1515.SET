@@ -32,3 +32,4 @@ $122=350.000 ;Z-axis acceleration, mm/sec^2
 $130=1180 ;X-axis maximum travel, millimeters
 $131=1270 ;Y-axis maximum travel, millimeters
 $132=90 ;Z-axis maximum travel, millimeters
+$20=1 ;Soft limits on. Last, because homing has to be enabled first

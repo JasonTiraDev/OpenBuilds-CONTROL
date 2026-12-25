@@ -1,7 +1,12 @@
 G21 ; mm mode
+G90
 G10 P0 L20 Y0 ; zero out current location
-; Probe X
-G38.2 Y25 F100 ; Probe Y
+G38.2 Y25 F100 ; find plate
+G91
+G0 Y-1 ; back off
+G4 P0.2
+G38.2 Y2 F25 ; slow second touch
+G90
 G4 P0.4
 G10 P0 L20 Y-<yoffset>
 $J=G91G21Y-2F1000 ; retract

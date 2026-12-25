@@ -1,6 +1,7 @@
 function populateFlashDrivePrepForm() {
 
   var interfacePrepToolTemplate = `
+  <div style="max-height: calc(100vh - 220px); overflow-y: auto; overflow-x: hidden;">
   <div class="row">
     <div class="cell-md-4 mb-1">
 
@@ -68,6 +69,27 @@ function populateFlashDrivePrepForm() {
 
   <hr>
   <div class="row">
+    <div class="cell-md-12 mb-2 mt-2 text-small text-center">
+      Interface can only probe with the OpenBuilds XYZ Probe Plus. CONTROL uses these sizes for that plate: <b>9 mm</b> thick, with <b>10 mm</b> from its outside edges to the corner of the stock.<br>
+      Measure yours with calipers. If the thickness is different, enter it here. If the 10 mm is different, do not probe X and Y from Interface: use CONTROL with a Custom plate instead.
+    </div>
+  </div>
+  <div class="row">
+    <div class="cell-md-5 mb-1">
+      Measured plate thickness
+    </div>
+    <div class="cell-md-7 mb-1">
+      <input id="interface-plate-thickness" data-role="input" data-clear-button="false" data-append="mm" type="number" min="0" step="any" placeholder="Leave empty to use Interface's own value">
+    </div>
+  </div>
+  <div class="row" id="interfaceKeepCalibrationRow">
+    <div class="cell-md-12 mb-1">
+      <label><input type="checkbox" id="interfaceKeepCalibration"> The connected machine is a LEAD 1515. Put its own steps/mm and travel in the LEAD 1515 profile, so that loading the profile keeps the calibration</label>
+    </div>
+  </div>
+
+  <hr>
+  <div class="row">
     <div class="cell-md-12 mb-2 mt-2   text-small text-center">
       Select the USB drive you are going to use with the Interface
     </div>
@@ -81,6 +103,7 @@ function populateFlashDrivePrepForm() {
     <div class="cell-md-7 mb-1">
       <button style="width: 100%;" id="interfaceDriveLetterBtn" type="button" class="button" onclick="socket.emit('openInterfaceDir')"><i class='fab fa-usb'></i> Select USB Flashdrive</button>
     </div>
+  </div>
   </div>
   `
   //Metro.dialog.open("#usbPrepDialog");
@@ -105,7 +128,12 @@ function populateFlashDrivePrepForm() {
       }
     }]
   });
+  $("#interfaceKeepCalibrationRow").toggle(interfaceMachineConnected());
 
+}
+
+function interfaceMachineConnected() {
+  return Boolean(laststatus && laststatus.comms.connectionStatus > 0 && grblParams.$100);
 }
 
 function interfaceReadyToCopy() {
@@ -125,7 +153,15 @@ function copyFilesToUsb() {
     drive: laststatus.interface.diskdrive,
     controller: $("#profileTargetController").val(),
     ssid: $("#interface-wifi-ssid").val(),
-    psk: $("#interface-wifi-psk").val()
+    psk: $("#interface-wifi-psk").val(),
+    plateThickness: $("#interface-plate-thickness").val()
+  }
+  if (interfaceMachineConnected() && $("#interfaceKeepCalibration").prop("checked")) {
+    data.profile = "LEAD1515.SET";
+    data.profileOverrides = {};
+    interfaceFiles.MACHINE_SPECIFIC.forEach(function(key) {
+      data.profileOverrides[key] = grblParams[key];
+    });
   }
   socket.emit("writeInterfaceUsbDrive", data)
   Metro.dialog.close("#usbPrepDialog");
