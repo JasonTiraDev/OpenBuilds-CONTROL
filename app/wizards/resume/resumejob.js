@@ -19,6 +19,7 @@ function jobTrackStart(source, base, print) {
     name: loadedFileName || 'the job',
     print: print || ResumePlan.fingerprint(source),
     base: base || false,
+    holes: base ? resumeJob.record.holes : checkHoleSaved(print || ResumePlan.fingerprint(source)),
     reason: 'closed', // if nothing else is saved later, CONTROL or the computer went off
     sent: 0
   };
@@ -83,6 +84,7 @@ function jobTrackTick() {
     if (jobTrack.idle < 6) return;
     jobTrack.record = false; // finished
     localStorage.removeItem('resumeJob');
+    checkHoleForget(); // the next job is on other stock
   }
 }
 
@@ -147,6 +149,7 @@ var resumeJobTemplate = `
       <button class="button mini" id="resumeJobSlip" onclick="resumeJobSlip()">Measure how far it slipped</button>
       <button class="button mini" id="resumeJobProbe" onclick="resumeJobProbe()">Check X, Y and Z with the plate</button>
     </div>
+    <button class="button mini success" id="resumeJobHoles" onclick="resumeJobHoles()">Check X and Y with the check holes</button>
     <div id="resumeJobZero"></div>
   </div>
   <div class="cell-md-6">
@@ -324,6 +327,11 @@ function resumeJobSlip() {
   openSlipCheck(openResumeJob);
 }
 
+function resumeJobHoles() {
+  $('.resumeJobClose').click();
+  openCheckHoleTest(resumeJob.record.holes, openResumeJob);
+}
+
 function resumeJobPutBack() {
   var offset = resumeJob.record.offset;
   probeSetZero({
@@ -393,7 +401,7 @@ function resumeJobUpdate() {
   if (lost && !resumeJob.homed) {
     text = 'Switch off the spindle first. Homing finds the real position again. <b>Do not set a new zero by hand:</b> the zero of the job is measured from home, so it becomes right again by itself. If one side of the gantry skipped and it stands crooked, straighten it before you home.';
   } else if (lost) {
-    text = jobCheckIcon('ok') + 'Homed again. ' + (record.homed ? 'Home switches can be a little off. If the front left corner of the stock is still there, check it with the plate. If it is cut away, check the place by eye in step 3.' : '');
+    text = jobCheckIcon('ok') + 'Homed again. ' + (record.homed ? 'Home switches can be a little off. If the front left corner of the stock is still there, check it with the plate. If it is cut away, ' + (record.holes ? 'use the check holes.' : 'check the place by eye in step 3.') : '');
   } else if (resumeJob.what == 'kept') {
     text = jobCheckIcon('ok') + 'The position is still good.';
   }
@@ -405,6 +413,7 @@ function resumeJobUpdate() {
   $('#resumeJobFix').toggle(lost);
   $('#resumeJobHome').prop('disabled', !machine.connected || !!resumeJob.homing || (!machine.idle && laststatus.comms.connectionStatus != 5));
   $('#resumeJobSlip').toggle(machine.homed && !resumeJob.homed).prop('disabled', !machine.idle);
+  $('#resumeJobHoles').toggle(!!record.holes && (resumeJob.what == 'kept' || resumeJob.homed)).prop('disabled', !machine.idle || !machine.homed);
   $('#resumeJobProbe').prop('disabled', !resumeJob.homed || !machine.idle);
   if (!problem) {
     if (!machine.connected) problem = 'Connect the machine first.';
@@ -426,7 +435,7 @@ function resumeJobUpdate() {
     if (different) {
       zero = jobCheckIcon(far ? 'bad' : undefined) + 'The zero is now ' + ['X ', 'Y ', 'Z '].map(function(name, i) {
         return name + jobCheckLength(moved[i]);
-      }).join(', ') + ' from where it was during the job.' + (far ? ' That is not the same zero.' : resumeJob.probed ? ' That is what the plate corrected.' : '') +
+      }).join(', ') + ' from where it was during the job.' + (far ? ' That is not the same zero.' : resumeJob.probed ? ' That is the correction.' : '') +
         ' <button class="button mini" onclick="resumeJobPutBack()">Put the old zero back</button>';
       if (far && !problem) problem = 'The zero is not the one of this job.';
     } else {

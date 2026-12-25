@@ -237,6 +237,8 @@ function jobCheckUpdate() {
   if (result.cuttingWithSpindleOff) notes.push(jobCheckIcon() + 'The file makes cutting moves without switching the spindle on.');
   if (result.rapidsBelowZero && !bedZero) notes.push(jobCheckIcon('bad') + result.rapidsBelowZero + ' rapid move(s) travel sideways below Z0.');
   if (result.toolChanges) notes.push(bitChangeNote(jobCheckSource()));
+  var pauses = BitPlan.pauses(jobCheckSource());
+  if (pauses.length) notes.push(jobCheckIcon() + 'The file stops and waits at line ' + pauses.slice(0, 5).join(', ') + ' (M0 or M1). If that is to <b>change the bit</b>, do not run it: CONTROL would go on with the height of the old bit. Export it with a tool change (M6), or as one file for each bit.');
   if (result.probes) notes.push(jobCheckIcon() + 'The file runs a probe.');
   $('#jobCheckNotes').html(notes.join('<br>'));
 

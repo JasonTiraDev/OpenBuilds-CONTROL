@@ -530,6 +530,7 @@
                     <li class="divider fg-gray"></li>
                     <li onclick="showJobLog();"><a href="#"><i class="fas fa-history fa-fw"></i> Job Log</a></li>
                     <li class="divider fg-gray"></li>
+                    <li onclick="openCheckHoles();"><a href="#"><i class="fas fa-fw fa-dot-circle"></i> Check holes: see later if anything moved</a></li>
                     <li onclick="openSlipCheck();"><a href="#"><i class="fas fa-fw fa-ruler-horizontal"></i> Did it slip? Check for lost steps</a></li>
                     <li onclick="openResumeJob();"><a href="#"><i class="fas fa-fw fa-route"></i> Resume Job: carry on after a stop, a crash or lost steps</a></li>
                   </ul>
@@ -862,7 +863,7 @@
                           </button>
                           <ul class="d-menu context drop-shadow" data-role="dropdown">
                             <li id="gotozeroWPos">
-                              <a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>GOTOZERO (Work Coord) (G0 Z5, G0 X0 Y0, G0 Z0) (Retract Z to Work Coord Z5)
+                              <a href="#"><span class="fas fa-chart-line fg-openbuilds icon"></span>GOTOZERO (Work Coord) (raises Z first: all the way when homed, else to Z5)
                               </a>
                             </li>
                             <li id="gotozeroZmPosXYwPos">
@@ -1969,6 +1970,8 @@
   <script type="text/javascript" src="wizards/resume/resume-plan.js"></script>
   <script type="text/javascript" src="wizards/resume/resumejob.js"></script>
   <script type="text/javascript" src="wizards/resume/slipcheck.js"></script>
+  <script type="text/javascript" src="wizards/resume/hole-plan.js"></script>
+  <script type="text/javascript" src="wizards/resume/checkhole.js"></script>
 
   <script type="text/javascript" src="js/toolchange.js"></script>
 

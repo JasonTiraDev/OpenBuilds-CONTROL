@@ -734,7 +734,7 @@ function jobGuardLookHtml(look) {
 // Calls run() once everything is ticked. Without the list ("only when something is wrong") it runs at once if all is well
 function jobGuardBeforeRun(source, run) {
   if (jobGuard.waiting || $('#jobGuardRunBody').length) return;
-  if (jobGuardSettings().always) {
+  if (jobGuardSettings().always || BitPlan.pauses(source).length) {
     jobGuardChecklist(source, run);
     return;
   }
@@ -751,6 +751,19 @@ function jobGuardBeforeRun(source, run) {
   }
 }
 
+// Optional, and only before a job starts: not for the next bit, and not when a job is resumed
+function jobGuardHoles(source) {
+  if (source !== jobCheckSource() || bitChange.parts) return '';
+  return '<div class="mt-2">' + (checkHoleSaved(ResumePlan.fingerprint(source)) ? jobCheckIcon('ok') + 'The check holes are drilled.' :
+    '<button class="button mini outline" onclick="jobGuardDrillHoles()">Drill check holes first (optional)</button> <span class="text-small">They show if anything moved, in case the job stops.</span>') + '</div>';
+}
+
+function jobGuardDrillHoles() {
+  clearInterval(jobGuard.timer);
+  $('#jobGuardRunBody').closest('.dialog').find('.js-dialog-close').first().click();
+  openCheckHoles(runJobFile);
+}
+
 function jobGuardChecklist(source, run) {
   var settings = jobGuardSettings();
   var parts = jobGuardParts(source);
@@ -761,13 +774,15 @@ function jobGuardChecklist(source, run) {
     settings.zones.length ? 'The clamps are tight, and still where I marked them (' + settings.zones.length + ')' : 'The clamps are tight, and out of the way of the job',
     'Dust collection is on, and its hose can follow'
   ];
+  // A bit change without M6 cannot be guided: the job goes on with the height of the old bit
+  if (BitPlan.pauses(source).length) ticks.push('The job stops and waits on the way (M0 or M1), and that is <b>not</b> to change the bit');
   if (first.complete && first.bit.rpm) ticks.push('The router is set to ' + first.bit.rpm + ' RPM');
 
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-clipboard-list'></i> Before you run",
     content: '<div id="jobGuardRunBody"><div id="jobGuardRunLook"></div><hr class="mt-2 mb-2">' + ticks.map(function(text) {
         return '<div><label><input type="checkbox" class="jobGuardTick"> ' + text + '</label></div>';
-      }).join('') +
+      }).join('') + jobGuardHoles(source) +
       '<div id="jobGuardAnywayBox" style="display: none;"><hr class="mt-2 mb-2"><label class="fg-red"><input type="checkbox" id="jobGuardAnyway"> <b>Run it anyway.</b> I looked at the red lines above</label></div>' +
       '<hr class="mt-2 mb-2"><label class="text-small"><input type="checkbox" id="jobGuardQuiet"> Only show this when something is wrong</label></div>',
     clsDialog: 'dark',

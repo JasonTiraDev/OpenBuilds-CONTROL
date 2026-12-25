@@ -485,8 +485,6 @@
     step: step,
     pathPoints: pathPoints,
     stripComments: stripComments,
-    step: step,
-    pathPoints: pathPoints,
     modalLine: modalLine,
     spindleLines: spindleLines,
     fixed: fixed,

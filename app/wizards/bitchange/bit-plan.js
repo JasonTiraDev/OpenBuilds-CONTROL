@@ -10,6 +10,15 @@
     return /M0*6(?![\d.])/.test(G.stripComments(line));
   }
 
+  // Lines where the job stops and waits (M0 or M1). Some CAM software does that for a bit change, instead of M6
+  function pauses(source) {
+    var found = [];
+    source.split('\n').forEach(function(line, i) {
+      if (/M0*[01](?![\d.])/.test(G.stripComments(line))) found.push(i + 1);
+    });
+    return found;
+  }
+
   function removeM6(line) {
     return line.replace(/(\([^)]*\)|;.*)|M0*6(?![\d.])/gi, function(all, comment) {
       return comment || '';
@@ -160,6 +169,7 @@
   }
 
   var api = {
+    pauses: pauses,
     bitName: bitName,
     split: split,
     newZero: newZero

@@ -76,6 +76,16 @@ $(document).ready(function() {
 });
 
 
+// With a dialog open, a key can still reach the machine behind it (its buttons do not count as text fields).
+// Keys that only stop, pause or jog keep working
+function keyboardBlocked() {
+  var open = $('.dialog').filter(function() {
+    return this.offsetWidth > 0 && $(this).css('visibility') != 'hidden'
+  }).length > 0;
+  if (open) Metro.toast.create('Close the open window first, then use this key.', null, 3000);
+  return open;
+}
+
 function bindKeys() {
   // Clear all current binds
   $(document).unbind('keydown');
@@ -123,6 +133,7 @@ function bindKeys() {
       if (buttonsarray[i].macrokeyboardshortcut && buttonsarray[i].macrokeyboardshortcut.length) {
         $(document).bind('keydown', buttonsarray[i].macrokeyboardshortcut, function(e) {
           e.preventDefault();
+          if (keyboardBlocked()) return;
           console.log(e)
           var newVal = "";
           if (e.altKey) {
@@ -329,7 +340,7 @@ function bindKeys() {
       $(document).bind('keydown', keyboardShortcuts.playpause, function(e) {
         e.preventDefault();
         if (laststatus.comms.connectionStatus == 1 || laststatus.comms.connectionStatus == 2) {
-          runJobFile(); // same checks as the Run Job button
+          if (!keyboardBlocked()) runJobFile(); // same checks as the Run Job button
         } else if (laststatus.comms.connectionStatus == 3) {
           socket.emit('pause', true);
         } else if (laststatus.comms.connectionStatus == 4) {
@@ -347,23 +358,20 @@ function bindKeys() {
     if (keyboardShortcuts.home.length) {
       $(document).bind('keydown', keyboardShortcuts.home, function(e) {
         e.preventDefault();
-        home();
+        if (!keyboardBlocked()) home();
       });
     }
     if (keyboardShortcuts.setzeroxyz.length) {
       $(document).bind('keydown', keyboardShortcuts.setzeroxyz, function(e) {
         e.preventDefault();
-        sendGcode('G10 P0 L20 X0 Y0 Z0')
+        if (!keyboardBlocked()) sendGcode('G10 P0 L20 X0 Y0 Z0')
       });
     }
 
     if (keyboardShortcuts.gotozeroxyz.length) {
       $(document).bind('keydown', keyboardShortcuts.gotozeroxyz, function(e) {
         e.preventDefault();
-        sendGcode('G21 G90');
-        sendGcode('G0 Z5');
-        sendGcode('G0 X0 Y0');
-        sendGcode('G0 Z0');
+        if (!keyboardBlocked()) gotoWorkZero();
       });
     }
 

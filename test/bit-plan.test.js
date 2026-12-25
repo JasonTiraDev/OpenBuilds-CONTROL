@@ -85,3 +85,7 @@ test('counts lines so that Recover Job finds its place in the whole file', () =>
 test('Z0 moves with the length of the bit', () => {
   assert.equal(B.newZero(-60, -50, -47), -57);
 });
+
+test('finds pauses that are not tool changes', () => {
+  assert.deepEqual(B.pauses('G0 X0\nM0 (change bit)\nM00\nM05\nM10\n(M0)\nM1\nT1 M6'), [2, 3, 7]);
+});

@@ -385,10 +385,7 @@ $(document).ready(function() {
   })
 
   $('#gotozeroWPos').on('click', function(ev) {
-    sendGcode('G21 G90');
-    sendGcode('G0 Z5');
-    sendGcode('G0 X0 Y0');
-    sendGcode('G0 Z0');
+    gotoWorkZero();
   });
 
   $('#gotoXzeroMpos').on('click', function(ev) {
@@ -975,4 +972,14 @@ function toastJogNotIdle(axis) {
   printLog("<span class='fg-red'>[ jog ] </span><span class='fg-red'>Please wait for machine to be Idle, before jogging</span>")
   var toast = Metro.toast.create;
   toast("Please wait for machine to be Idle, before jogging. Try again once it is Idle", null, 1000, "bg-darkRed fg-white")
+}
+
+// Goes all the way up first, because Z5 can be lower than a clamp. That needs a homed machine: without it, only up to Z5,
+// and never down before it is there
+function gotoWorkZero() {
+  var machine = jobCheckMachine();
+  sendGcode('G21 G90');
+  sendGcode(machine.homed && machine.envelope ? 'G53 G0 Z' + probeTop(machine) : 'G0 Z' + Math.max(5, machine.work.z).toFixed(3));
+  sendGcode('G0 X0 Y0');
+  sendGcode('G0 Z0');
 }
