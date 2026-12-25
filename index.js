@@ -1472,6 +1472,10 @@ io.on("connection", function(socket) {
                 // sentBuffer.shift();
                 var alarmCode = parseInt(data.split(':')[1]);
                 debug_log('ALARM: ' + alarmCode + ' - ' + grblStrings.alarms(alarmCode));
+                // Position is only kept after a soft limit (2) or a failed probe (4, 5). After the rest, home again
+                if ([2, 4, 5].indexOf(alarmCode) == -1) {
+                  status.machine.modals.homedRecently = false;
+                }
                 status.comms.alarm = alarmCode + ' - ' + grblStrings.alarms(alarmCode)
                 if (alarmCode != 5) {
                   io.sockets.emit("toastErrorAlarm", 'ALARM: ' + alarmCode + ' - ' + grblStrings.alarms(alarmCode) + " [ " + command + " ]")

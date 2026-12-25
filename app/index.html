@@ -370,6 +370,13 @@
               <div class="group" id="controlBtnGrp">
 
 
+                <button id="jobCheckBtn" class="ribbon-button" onclick="openJobCheck()" title="See where the job will cut, before it cuts">
+                  <span class="icon">
+                    <i class="fas fa-clipboard-check"></i>
+                  </span>
+                  <span class="caption">Check<br>Job</span>
+                </button>
+
                 <button id="runBtn" class="ribbon-button" onclick="runJobFile()" title="Run a Job">
                   <span class="icon">
                     <i class="fas fa-play"></i>
@@ -480,14 +487,6 @@
                     </span>
                   </span>
                   <span class="caption grblmode">Probe</span>
-                </button>
-
-
-                <button id="chkSize" class="ribbon-button">
-                  <span class="icon">
-                    <i class="far fa-square"></i>
-                  </span>
-                  <span class="caption">Check<br>Size</span>
                 </button>
 
                 <button id="homeBtn" class="ribbon-button">
@@ -1945,6 +1944,9 @@
   <script type="text/javascript" src="wizards/interface/usbprep.js"></script>
 
   <script type="text/javascript" src="wizards/jobstats/jobstats.js"></script>
+
+  <script type="text/javascript" src="wizards/jobcheck/gcode-analysis.js"></script>
+  <script type="text/javascript" src="wizards/jobcheck/jobcheck.js"></script>
 
   <script type="text/javascript" src="wizards/resume/resume.js"></script>
 

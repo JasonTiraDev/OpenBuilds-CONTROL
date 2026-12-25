@@ -233,6 +233,10 @@ $(document).ready(function() {
 });
 
 function runJobFile() {
+  jobCheckBeforeRun(jobCheckSource(), sendJobFile);
+}
+
+function sendJobFile() {
   if (gcode) {
     var formData = new FormData();
     var blob = new Blob([gcode], {

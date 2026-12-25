@@ -135,7 +135,6 @@ function setControlBar(val, status) {
       $('#runBtn').hide().attr('disabled', true);
     }
     $('#grblProbeMenu').hide().attr('disabled', true);
-    $('#chkSize').hide().attr('disabled', true);
     $('#resumeBtn').hide().attr('disabled', true);
     $('#pauseBtn').hide().attr('disabled', true);
     $('#stopBtn').hide().attr('disabled', true);
@@ -164,9 +163,7 @@ function setControlBar(val, status) {
           $('#runBtn').hide().attr('disabled', editor.session.getLength() < 2);
         }
         if (webgl) {
-          $('#chkSize').show().attr('disabled', editor.session.getLength() < 2);
         } else {
-          $('#chkSize').show().attr('disabled', true);
         }
 
       } else {
@@ -178,9 +175,7 @@ function setControlBar(val, status) {
         }
 
         if (webgl) {
-          $('#chkSize').show().attr('disabled', editor.session.getLength() < 2);
         } else {
-          $('#chkSize').show().attr('disabled', true);
         }
       }
     } else {
@@ -213,7 +208,6 @@ function setControlBar(val, status) {
       $('#runToolsBtn').hide().attr('disabled', true);
       $('#runBtn').hide().attr('disabled', true);
     }
-    $('#chkSize').show().attr('disabled', true);
     $('#resumeBtn').hide().attr('disabled', true);
     $('#pauseBtn').show().attr('disabled', false);
     $('#stopBtn').show().attr('disabled', false);
@@ -236,7 +230,6 @@ function setControlBar(val, status) {
       $('#runToolsBtn').hide().attr('disabled', true);
       $('#runBtn').hide().attr('disabled', true);
     }
-    $('#chkSize').show().attr('disabled', true);
     if (status.machine.inputs.includes('D')) {
       $('#resumeBtn').hide().attr('disabled', true);
       $('#pauseBtn').show().attr('disabled', true);
@@ -266,7 +259,6 @@ function setControlBar(val, status) {
       $('#runBtn').show().attr('disabled', true);
     }
     // $('#runBtn').show().attr('disabled', true);
-    $('#chkSize').show().attr('disabled', true);
     $('#resumeBtn').hide().attr('disabled', true);
     $('#pauseBtn').hide().attr('disabled', true);
     $('#stopBtn').show().attr('disabled', true);
@@ -289,7 +281,6 @@ function setControlBar(val, status) {
       $('#runToolsBtn').hide().attr('disabled', true);
       $('#runBtn').hide().attr('disabled', true);
     }
-    $('#chkSize').show().attr('disabled', true);
     $('#resumeBtn').hide().attr('disabled', true);
     $('#pauseBtn').hide().attr('disabled', true);
     $('#stopBtn').hide().attr('disabled', true);

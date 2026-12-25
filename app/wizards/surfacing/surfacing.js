@@ -207,6 +207,20 @@ function createSurfaceGcode() {
 
   console.log(data);
 
+  var diameter = parseFloat(data.surfaceDiameter);
+  var problem = false;
+  if (!(diameter > 0) || !(data.surfaceStepover > 0) || !(data.surfaceFeedrate > 0) || !(data.surfaceDepth > 0)) {
+    problem = "Bit diameter, stepover, feedrate and depth must all be more than 0";
+  } else if (data.surfaceStepover > 100) {
+    problem = "Stepover can't be more than 100%, it would leave ridges";
+  } else if (!(data.surfaceX >= diameter) || !(data.surfaceY >= diameter)) {
+    problem = "The area must be at least as large as the bit";
+  }
+  if (problem) {
+    Metro.toast.create("Surfacing: " + problem, null, 6000, 'bg-red');
+    return;
+  }
+
   if (data.surfaceFinalDepth > data.surfaceDepth) {
     console.log("multipass");
   } else if (data.surfaceFinalDepth == data.surfaceDepth || data.surfaceFinalDepth < data.surfaceDepth) {
@@ -242,6 +256,13 @@ function createSurfaceGcode() {
   }
 
   var lineOver = data.surfaceDiameter * (data.surfaceStepover / 100);
+
+  // Rows across the area. The last one always runs along the far edge, or a strip would stay uncut there
+  var rows = [];
+  for (var row = startpoint.secondary; row < endpoint.secondary - 0.001; row += lineOver) {
+    rows.push(row);
+  }
+  rows.push(endpoint.secondary);
 
   var gcode =
     `; Surfacing / Flattening Operation
@@ -288,7 +309,8 @@ G1 F` +
 
     var reverse = false;
 
-    for (i = startpoint.secondary; i.toFixed(4) < endpoint.secondary; i += lineOver) {
+    for (var r = 0; r < rows.length; r++) {
+      var i = rows[r];
       if (!reverse) {
         gcode += `G1 ` + secondaryAxis + i.toFixed(4) + `\n`;
         gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + i.toFixed(4) + ` Z` + zval + `\n`;
