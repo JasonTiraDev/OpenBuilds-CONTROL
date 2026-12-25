@@ -36,6 +36,7 @@ jobs:
   build:
     needs: test
     strategy:
+      fail-fast: false # so that one run shows what is wrong on both
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -61,7 +62,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           powershell -Command "Start-Process -Wait -FilePath (Get-Item dist/CONTROL-Guided-Windows-*.exe).FullName -ArgumentList '/S'"
-          node .github/smoke-test.js "$(cygpath -w "$LOCALAPPDATA/Programs/control-guided/CONTROL Guided.exe")" "$VERSION"
+          node .github/smoke-test.js "$(cygpath -w "$LOCALAPPDATA/Programs/CONTROL Guided/CONTROL Guided.exe")" "$VERSION"
       - name: Start it from the disk image (Mac)
         if: runner.os == 'macOS'
         run: |
