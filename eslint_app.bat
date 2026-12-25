@@ -101,6 +101,14 @@ echo // NOTE: calibration\calibrate-z.js >> all.js
 copy /b all.js + js\calibration\calibrate-z.js
 
 echo // >> all.js
+echo // NOTE: gcode-analysis.js >> all.js
+copy /b all.js + js\jobcheck\gcode-analysis.js
+
+echo // >> all.js
+echo // NOTE: jobcheck.js >> all.js
+copy /b all.js + js\jobcheck\jobcheck.js
+
+echo // >> all.js
 echo // NOTE: calibration\calibrate-servo.js >> all.js
 copy /b all.js + js\calibration\calibrate-servo.js
 

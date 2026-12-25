@@ -13,6 +13,7 @@ const YAML = {};
 const ace = {};
 const IconPicker = {};
 const tippy = {};
+const GcodeAnalysis = {};
 
 // Dummy reference to functions that are used by html
 // eslint-disable-next-line no-unused-vars
@@ -20,6 +21,7 @@ const usedFunctions = {
   gotoHistory,
   updateSettingsState,
   showAppSettings,
+  openJobCheck,
   resetWarnings,
   showKbdWarning,
   showGamepadWarning,

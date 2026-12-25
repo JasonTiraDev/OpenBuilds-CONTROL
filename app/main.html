@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="./css/splash.css" />
     <link rel="stylesheet" href="./css/main.css" />
     <link rel="stylesheet" href="./css/buttons.css" />
+    <link rel="stylesheet" href="./css/guide.css" />
     <link rel="stylesheet" href="./css/probev2.css" />
     <link rel="stylesheet" href="./lib/furcanIconPicker/iconpicker-1.5.0.css" />
     <link type="text/css" rel="stylesheet" media="all" href="./css/image-checkbox.css" />
@@ -114,6 +115,15 @@
                       </button>
                     </li>
                   </ul>
+                </div>
+                <!-- Not in controlBtnGrp: that is hidden until a machine is connected, and checking a job works without one -->
+                <div id="jobCheckBtnDiv">
+                  <button id="jobCheckBtn" class="ribbon-button" onclick="openJobCheck()" style="min-width:44px;">
+                    <span class="icon">
+                      <i class="fas fa-clipboard-check"></i>
+                    </span>
+                    <span class="caption">Check<br>Job</span>
+                  </button>
                 </div>
                 <span class="title">File</span>
               </div>
@@ -1893,6 +1903,9 @@
   <script type="text/javascript" src="./js/calibration/calibrate-servo.js"></script>
 
   <script type="text/javascript" src="./js/probe/probe.js"></script>
+
+  <script type="text/javascript" src="./js/jobcheck/gcode-analysis.js"></script>
+  <script type="text/javascript" src="./js/jobcheck/jobcheck.js"></script>
 
   <script type="text/javascript" src="./js/surfacing/surfacing.js"></script>
   <script type="text/javascript" src="./js/heightmap/heightmap.js"></script>

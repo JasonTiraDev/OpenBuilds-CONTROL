@@ -1,0 +1,131 @@
+/* The guide windows (Check my Job, Probe Prep, Bit Change and so on). They use the class "guide" of their dialog.
+   The text is large enough to read from beside the machine, unless the user picked the compact size: then <html> has
+   the class "guide-compact" and the sizes are those of the other windows. See also wizards/guide.js */
+html:not(.guide-compact) .dialog.guide {
+  font-size: 1.125rem;
+}
+
+.dialog.guide {
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 20px);
+}
+
+/* Only the middle scrolls, so that the Stop button at the bottom stays in view */
+.dialog.guide .dialog-title, .dialog.guide .dialog-actions {
+  flex: none;
+}
+
+html:not(.guide-compact) .dialog.guide .dialog-title {
+  font-size: 1.5rem;
+}
+
+.dialog.guide .dialog-content {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin-bottom: 0;
+}
+
+.dialog.guide .dialog-actions {
+  margin-top: 0;
+}
+
+html:not(.guide-compact) .dialog.guide small,
+html:not(.guide-compact) .dialog.guide .text-small,
+html:not(.guide-compact) .dialog.guide .dialog-content small.dark {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+html:not(.guide-compact) .dialog.guide .button,
+html:not(.guide-compact) .dialog.guide .button.mini,
+html:not(.guide-compact) .dialog.guide .button.small {
+  font-size: 1.0625rem;
+  height: 42px;
+  line-height: 40px;
+  padding: 0 1rem;
+}
+
+html:not(.guide-compact) .dialog.guide .dialog-content .button {
+  margin: 3px 2px 3px 0;
+}
+
+/* A long caption wraps instead of running out of its column */
+html:not(.guide-compact) .dialog.guide .dialog-content .button {
+  height: auto;
+  min-height: 42px;
+  max-width: 100%;
+  line-height: 1.25;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  white-space: normal;
+}
+
+.dialog.guide .button.guideStop {
+  min-width: 170px;
+  margin-right: auto;
+  font-weight: bold;
+}
+
+html:not(.guide-compact) .dialog.guide input:not([type=checkbox]):not([type=radio]):not([type=file]),
+html:not(.guide-compact) .dialog.guide select {
+  font-size: 1.125rem;
+  height: 42px;
+  line-height: 40px;
+}
+
+html:not(.guide-compact) .dialog.guide input[type=checkbox],
+html:not(.guide-compact) .dialog.guide input[type=radio] {
+  width: 20px;
+  height: 20px;
+  vertical-align: -3px;
+}
+
+html:not(.guide-compact) .dialog.guide .dialog-content input:not([type=checkbox]):not([type=radio]),
+html:not(.guide-compact) .dialog.guide .dialog-content select {
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
+
+/* The theme draws these lists without an arrow, so they look like a text box */
+.dialog.guide select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23888' stroke-width='2.5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  padding-right: 34px;
+}
+
+html:not(.guide-compact) .dialog.guide .remark,
+html:not(.guide-compact) .dialog.guide .checkbox .caption {
+  font-size: 1rem;
+}
+
+html:not(.guide-compact) .dialog.guide .input,
+html:not(.guide-compact) .dialog.guide .input .prepend {
+  height: auto;
+  min-height: 42px;
+}
+
+.theme_dark .dialog.guide .dialog-content {
+  color-scheme: dark; /* scrollbar */
+}
+
+.theme_dark .dialog.guide input[type=checkbox], .theme_dark .dialog.guide input[type=radio] {
+  color-scheme: light; /* the dark ones hardly show */
+}
+
+.dialog.guide details summary {
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.dialog.guide .dialog-title {
+  display: flex;
+  align-items: center;
+}
+
+.dialog.guide .guideTextSize {
+  margin-left: auto;
+  flex: none;
+}

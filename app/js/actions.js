@@ -472,6 +472,10 @@ const shortcutTooltips = [
     tooltip2: "$probe",
   },
   {
+    id: '#jobCheckBtnDiv',
+    tooltip: "See where the job will cut, before it cuts. The machine does not move",
+  },
+  {
     id: '#chkSizeDiv',
     tooltip: "Outlines the XY bounding area of the current job by jogging around the perimeter<br><b>Safety tip:</b> Before you run this, raise the spindle to a sufficient height to avoid any obstacles",
     tooltip2: "$checkSize",
