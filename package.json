@@ -1,22 +1,16 @@
 {
-  "name": "OpenBuildsCONTROL",
+  "name": "control-guided",
   "version": "1.0.390",
   "license": "AGPL-3.0",
-  "description": "OpenBuildsCONTROL CNC Machine Host Software",
-  "author": "github.com/openbuilds <support@openbuilds.com>",
-  "resolutions": {
-    "@electron/notarize": "2.3.2"
-  },
+  "description": "CONTROL Guided: a test version of OpenBuilds CONTROL with guided setup, checks and recovery",
+  "author": "JasonTiraDev, based on OpenBuilds CONTROL by OpenBuilds",
   "devDependencies": {
     "electron": "^23.1.1",
     "electron-builder": "^24.9.1",
-    "electron-builder-notarize": "latest",
-    "electron-rebuild": "^3.2.9",
     "ncp": "^2.0.0"
   },
   "dependencies": {
     "detect-rpi": "^1.4.0",
-    "electron-updater": "^5.2.1",
     "evilscan": "^1.9.1",
     "express": "^4.18.1",
     "formidable": "^2.1.1",
@@ -36,43 +30,31 @@
   },
   "main": "index.js",
   "scripts": {
-    "start": "echo \"Error: no start script specified\" && exit 0",
     "test": "node --test",
-    "release": "echo \"When you want to create a new release, follow these steps:\" && echo \"1) Update the version in your project's package.json file (e.g. 1.0.3xx)\" && echo \"2) Commit that change (git commit -am v1.0.3xx)\" && echo \"3) Push your changes to GitHub (git push)\"",
     "run-local": "electron .",
-    "postinstall": "electron-builder install-app-deps"
+    "dist": "electron-builder --publish never"
   },
   "keywords": [
     "usb"
   ],
-  "repository": "https://github.com/OpenBuilds/OpenBuilds-CONTROL",
+  "repository": "https://github.com/JasonTiraDev/OpenBuilds-CONTROL",
   "build": {
-    "publish": [
-      {
-        "provider": "github",
-        "vPrefixedTagName": true
-      }
-    ],
-    "afterSign": "./notarize.js",
+    "publish": null,
     "mac": {
       "icon": "build/icon.icns",
       "category": "public.app-category.graphics-design",
-      "entitlements": "build/entitlements.mac.plist",
-      "entitlementsInherit": "build/entitlements.mac.plist",
-      "hardenedRuntime": true,
-      "gatekeeperAssess": false,
-      "notarize": false,
       "target": {
-        "target": "default",
+        "target": "dmg",
         "arch": [
           "x64",
           "arm64"
         ]
-      }
+      },
+      "identity": null
     },
     "icon": "build/icon.icns",
-    "appId": "openbuilds.control",
-    "productName": "OpenBuildsCONTROL",
+    "appId": "io.github.jasontiradev.control-guided",
+    "productName": "CONTROL Guided",
     "asar": true,
     "nsis": {
       "oneClick": false,
@@ -82,54 +64,12 @@
       "license": "build/licence.txt",
       "installerIcon": "build/icon.ico",
       "installerSidebar": "build/installerSidebar.bmp",
-      "artifactName": "${productName}-Setup-${version}.${ext}"
+      "artifactName": "CONTROL-Guided-Windows-${version}.${ext}"
     },
-    "fileAssociations": [
-      {
-        "ext": "obc",
-        "name": "OpenBuilds CAM Project",
-        "description": "OpenBuilds CAM Project",
-        "role": "Viewer"
-      },
-      {
-        "ext": "gcode",
-        "name": "GCODE File",
-        "description": "GCODE File",
-        "role": "Viewer"
-      },
-      {
-        "ext": "gc",
-        "name": "GCODE File",
-        "description": "GCODE File",
-        "role": "Viewer"
-      },
-      {
-        "ext": "tap",
-        "name": "GCODE File",
-        "description": "GCODE File",
-        "role": "Viewer"
-      },
-      {
-        "ext": "nc",
-        "name": "GCODE File",
-        "description": "GCODE File",
-        "role": "Viewer"
-      },
-      {
-        "ext": "cnc",
-        "name": "GCODE File",
-        "description": "GCODE File",
-        "role": "Viewer"
-      }
-    ],
     "files": [
       "**/*",
-      "ssl/**/*",
-      "firmware/**/*",
-      ""
-    ],
-    "extraFiles": [
-      "ssl"
+      "!test",
+      "!.github"
     ],
     "asarUnpack": [
       "esptool.exe",
@@ -138,10 +78,6 @@
       "*.bin"
     ],
     "win": {
-      "sign": "./signWin.js",
-      "signingHashAlgorithms": [
-        "sha256"
-      ],
       "target": [
         {
           "target": "nsis",
@@ -174,7 +110,11 @@
           "y": 150,
           "type": "file"
         }
-      ]
-    }
-  }
+      ],
+      "artifactName": "CONTROL-Guided-Mac-${arch}-${version}.${ext}"
+    },
+    "afterPack": "./build/adhoc-sign.js",
+    "npmRebuild": false
+  },
+  "homepage": "https://github.com/JasonTiraDev/OpenBuilds-CONTROL"
 }

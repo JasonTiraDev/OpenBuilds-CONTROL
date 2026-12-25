@@ -18,7 +18,7 @@ function showErrorDialog(err, attempts) {
       buttons: ['OK'],
       title: 'Error',
       message: `An error occured.`,
-      detail: `${err.message}\r\r\rIf you feel this shouldn't be happening, please report it at:\r\rhttps://github.com/OpenBuilds/OpenBuilds-CONTROL/issues`,
+      detail: `${err.message}\r\r\rIf you feel this shouldn't be happening, please report it at:\r\rhttps://github.com/JasonTiraDev/OpenBuilds-CONTROL/issues`,
     };
     let window = BrowserWindow.getFocusedWindow()
     dialog.showMessageBoxSync(window, options)
@@ -187,7 +187,8 @@ var lastsentuploadprogress = 0;
 const electron = require('electron');
 const electronApp = electron.app;
 
-electronApp.setAppUserModelId("openbuilds.control")
+// Same as build.appId in package.json. Not the one of OpenBuilds, so that both can be installed next to each other
+electronApp.setAppUserModelId("io.github.jasontiradev.control-guided")
 
 const {
   dialog
@@ -209,87 +210,6 @@ var forceQuit
 var appIcon = null,
   jogWindow = null,
   mainWindow = null
-var autoUpdater
-
-
-var updateIsDownloading = false;
-if (isElectron()) {
-  autoUpdater = require("electron-updater").autoUpdater
-  var availversion = '0.0.0'
-
-  autoUpdater.on('checking-for-update', () => {
-    var string = 'Starting update... Please wait';
-    var output = {
-      'command': 'autoupdate',
-      'response': string
-    }
-    io.sockets.emit('updatedata', output);
-  })
-  autoUpdater.on('update-available', (ev, info) => {
-    updateIsDownloading = true;
-    var string = "Starting Download: v" + ev.version;
-    availversion = ev.version
-    var output = {
-      'command': 'autoupdate',
-      'response': string
-    }
-    io.sockets.emit('updatedata', output);
-    debug_log(JSON.stringify(ev))
-  })
-  autoUpdater.on('update-not-available', (ev, info) => {
-    var string = 'Update not available. Installed version: ' + require('./package').version + " / Available version: " + ev.version + ".\n";
-    if (require('./package').version === ev.version) {
-      string += "You are already running the latest version!"
-    }
-    var output = {
-      'command': 'autoupdate',
-      'response': string
-    }
-    io.sockets.emit('updatedata', output);
-    debug_log(JSON.stringify(ev))
-  })
-  autoUpdater.on('error', (ev, err) => {
-    if (err) {
-      var string = 'Error in auto-updater: \n' + err.split('SyntaxError')[0];
-    } else {
-      var string = 'Error in auto-updater';
-    }
-    var output = {
-      'command': 'autoupdate',
-      'response': string
-    }
-    io.sockets.emit('updatedata', output);
-  })
-  autoUpdater.on('download-progress', (ev, progressObj) => {
-    updateIsDownloading = true;
-    var string = 'Download update ... ' + ev.percent.toFixed(1) + '%';
-    debug_log(string)
-    var output = {
-      'command': 'autoupdate',
-      'response': string
-    }
-    io.sockets.emit('updatedata', output);
-    io.sockets.emit('updateprogress', ev.percent.toFixed(0));
-  })
-
-  autoUpdater.on('update-downloaded', (info) => {
-    var string = "New update ready";
-    var output = {
-      'command': 'autoupdate',
-      'response': string
-    }
-    io.sockets.emit('updatedata', output);
-    io.sockets.emit('updateready', availversion);
-    // repeat every minute
-    setTimeout(function() {
-      io.sockets.emit('updateready', availversion);
-    }, 1000 * 60 * 60 * 8) // 8hrs before alerting again if it was snoozed
-    updateIsDownloading = false;
-  });
-} else {
-  debug_log("Running outside Electron: Disabled AutoUpdater")
-}
-
 if (isElectron()) {
   var uploadsDir = electronApp.getPath('userData') + '/upload/';
 } else {
@@ -867,20 +787,6 @@ io.on("connection", function(socket) {
     }
     electronApp.exit(0);
   });
-
-  socket.on("applyUpdate", function(data) {
-    autoUpdater.quitAndInstall();
-  })
-
-  socket.on("downloadUpdate", function(data) {
-    if (!updateIsDownloading) {
-      if (typeof autoUpdater !== 'undefined') {
-        autoUpdater.checkForUpdates();
-      } else {
-        debug_log("autoUpdater not found")
-      }
-    }
-  })
 
   socket.on("flashGrbl", function(data) {
 
@@ -3139,7 +3045,7 @@ if (isElectron()) {
             showJogWindow()
           }
         }, {
-          label: 'Quit OpenBuilds CONTROL (Disables all integration until started again)',
+          label: 'Quit CONTROL Guided (Disables all integration until started again)',
           click() {
             if (appIcon) {
               appIcon.destroy();
@@ -3169,14 +3075,14 @@ if (isElectron()) {
         if (appIcon) {
           appIcon.displayBalloon({
             icon: nativeImage.createFromPath(iconPath),
-            title: "OpenBuilds CONTROL Started",
+            title: "CONTROL Guided Started",
             // content: "OpenBuilds CONTROL has started successfully: Active on " + ip.address() + ":" + config.webPort
-            content: "OpenBuilds CONTROL has started successfully"
+            content: "CONTROL Guided has started successfully"
           })
         }
       } else {
         const dockMenu = Menu.buildFromTemplate([{
-          label: 'Quit OpenBuilds CONTROL (Disables all integration until started again)',
+          label: 'Quit CONTROL Guided (Disables all integration until started again)',
           click() {
             // appIcon.destroy();
             electronApp.exit(0);
@@ -3199,7 +3105,7 @@ if (isElectron()) {
         center: true,
         resizable: true,
         maximizable: true,
-        title: "OpenBuilds CONTROL ",
+        title: "CONTROL Guided ",
         frame: false,
         autoHideMenuBar: true,
         //icon: '/app/favicon.png',

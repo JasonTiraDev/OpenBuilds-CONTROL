@@ -28,36 +28,8 @@ function setWindowTitle(status) {
     string += " / connected to " + laststatus.comms.interfaces.activePort
   }
 
-  $('#windowtitle').html(string)
-  document.title = "OpenBuilds CONTROL" + string
-
-}
-
-
-function getReleaseStats() {
-  var url = "https://api.github.com/repos/OpenBuilds/OpenBuilds-CONTROL/releases/latest";
-  $.getJSON(url, function(data) {
-    console.log(data)
-    var assets = data.assets;
-    var downloadCount = 0
-    for (i = 0; i < assets.length; i++) {
-      if (assets[i].name.indexOf("exe") != -1) {
-        downloadCount = downloadCount + assets[i].download_count;
-      }
-      if (assets[i].name.indexOf("dmg") != -1) {
-        downloadCount = downloadCount + assets[i].download_count;
-      }
-      if (assets[i].name.indexOf("zip") != -1) {
-        downloadCount = downloadCount + assets[i].download_count;
-      }
-      if (assets[i].name.indexOf("AppImage") != -1) {
-        downloadCount = downloadCount + assets[i].download_count;
-      }
-    }
-    console.log("Latest version has already been installed " + downloadCount + " times")
-    $("#releaseStats").html(downloadCount)
-    $("#releaseDate").html(data.published_at.split("T")[0])
-  });
+  $('#windowtitle').html("Guided test version" + string)
+  document.title = "CONTROL Guided" + string
 
 }
 
