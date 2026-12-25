@@ -493,7 +493,8 @@
     sentToLine: sentToLine
   };
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.GcodeAnalysis = api;
+  // The app window has a module object as well (nodeIntegration), so look for a window first
+  if (typeof window !== 'undefined') window.GcodeAnalysis = api;
+  else module.exports = api;
 
 })(typeof self !== 'undefined' ? self : this);

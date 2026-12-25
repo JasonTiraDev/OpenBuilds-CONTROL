@@ -161,6 +161,7 @@ io.attach(httpserver);
 io.attach(httpsserver);
 
 const grblStrings = require("./grblStrings.js");
+const interfaceFiles = require("./app/wizards/interface/interfacefiles.js");
 
 // Serial
 const {
@@ -972,6 +973,50 @@ io.on("connection", function(socket) {
     flashBLOX(data)
   })
 
+  // Writes a job and its trace for Interface. The folder is the one picked in the dialog on this computer, never one
+  // that comes with the message, because CONTROL also accepts messages from the network
+  socket.on("writeInterfaceJob", function(data) {
+    var drive = status.interface.diskdrive;
+    var files = data && Array.isArray(data.files) ? data.files : [];
+
+    function reply(result) {
+      socket.emit("interfaceJobWritten", result);
+    }
+    if (!drive) return reply({
+      error: "Select the USB flashdrive first."
+    });
+    if (!files.length || !files.every(function(file) {
+        return interfaceFiles.isJobFileName(file.name) && typeof file.text == "string";
+      })) return reply({
+      error: "Not a valid job."
+    });
+    try {
+      var existing = files.filter(function(file) {
+        return fs.existsSync(path.join(drive, file.name));
+      }).map(function(file) {
+        return file.name
+      });
+      if (existing.length && data.overwrite !== true) return reply({
+        existing: existing
+      });
+      files.forEach(function(file) {
+        var target = path.join(drive, file.name);
+        fs.writeFileSync(target, file.text);
+        if (fs.readFileSync(target, 'utf8') !== file.text) throw new Error(file.name + " did not copy correctly");
+      });
+      reply({
+        written: files.map(function(file) {
+          return file.name
+        }),
+        drive: drive
+      });
+    } catch (err) {
+      reply({
+        error: "Could not write to " + drive + ": " + err.message
+      });
+    }
+  });
+
   socket.on("writeInterfaceUsbDrive", function(data) {
 
     debug_log(data)
@@ -987,9 +1032,6 @@ io.on("connection", function(socket) {
 
     var probedest = path.join(data.drive, "/PROBE/");
     var profiledest = path.join(data.drive, "/PROFILES/");
-
-    var ncp = require('ncp').ncp;
-    ncp.limit = 16;
 
     var output = {
       'command': 'Interface USB Drive',
@@ -1042,46 +1084,36 @@ io.on("connection", function(socket) {
 
     }
 
-    ncp(probesrc, probedest, function(err) {
-      if (err) {
-        var output = {
+    // Copies a folder of text files, passing each one through change(name, text) on the way
+    function copyTextFiles(label, src, dest, change) {
+      try {
+        fs.mkdirSync(dest, {
+          recursive: true
+        });
+        fs.readdirSync(src).forEach(function(name) {
+          fs.writeFileSync(path.join(dest, name), change(name, fs.readFileSync(path.join(src, name), 'utf8')));
+        });
+        io.sockets.emit('data', {
           'command': 'Interface USB Drive',
-          'response': "Failed to copy PROBE macros to " + probedest + ":  " + JSON.stringify(err),
-          'type': 'error'
-        }
-        io.sockets.emit('data', output);
-        errorCount++
-      } else {
-        var output = {
-          'command': 'Interface USB Drive',
-          'response': "Copied PROBE macros to " + probedest + " succesfully!",
+          'response': "Copied " + label + " to " + dest + " succesfully!",
           'type': 'success'
-        }
-        io.sockets.emit('data', output);
-      }
-    });
-
-
-    ncp(profilesrc, profiledest, function(err) {
-      if (err) {
-        var output = {
+        });
+      } catch (err) {
+        errorCount++;
+        io.sockets.emit('data', {
           'command': 'Interface USB Drive',
-          'response': "Failed to copy MACHINE PROFILES to " + profiledest + ":  " + JSON.stringify(err),
+          'response': "Failed to copy " + label + " to " + dest + ":  " + err.message,
           'type': 'error'
-        }
-        io.sockets.emit('data', output);
-        errorCount++
-      } else {
-        var output = {
-          'command': 'Interface USB Drive',
-          'response': "Copied MACHINE PROFILES to " + profiledest + " succesfully!",
-          'type': 'success'
-        }
-        io.sockets.emit('data', output);
+        });
       }
+    }
+
+    copyTextFiles("PROBE macros", probesrc, probedest, function(name, text) {
+      return interfaceFiles.customiseProbe(text, data.plateThickness);
     });
-
-
+    copyTextFiles("MACHINE PROFILES", profilesrc, profiledest, function(name, text) {
+      return interfaceFiles.alignTravel(name == data.profile ? interfaceFiles.customiseProfile(text, data.profileOverrides) : text);
+    });
 
     setTimeout(function() {
       if (errorCount == 0) {
