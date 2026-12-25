@@ -116,7 +116,9 @@ test('recovering refuses what it cannot do safely', () => {
 });
 
 test('sent lines are mapped to file lines', () => {
-  assert.equal(G.sentToLine(['; a', '', 'G21', '; b', 'G0 X1'], 2), 5);
+  // CONTROL sends $G after a mode like G21, and counts that too
+  assert.equal(G.sentToLine(['; a', '', 'G21', '; b', 'G0 X1'], 2), 3);
+  assert.equal(G.sentToLine(['; a', '', 'G21', '; b', 'G0 X1'], 3), 5);
 });
 
 test('loads as a global in the app window, which has a module object too', () => {

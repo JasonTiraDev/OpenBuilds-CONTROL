@@ -398,12 +398,12 @@ function initSocket() {
     }
 
     if (total > done) {
-      localStorage.setItem('gcodeLineNumber', done); //recovery line number
+      localStorage.setItem('gcodeLineNumber', bitChangeLinesSent(done)); //recovery line number
     }
 
     if (laststatus) {
       if (laststatus.comms.connectionStatus == 3) {
-        editor.gotoLine(data[1] - data[0]);
+        editor.gotoLine(bitChangeLinesSent(data[1] - data[0]));
       }
       if (typeof object !== 'undefined' && done > 0) {
         if (object.userData !== 'undefined' && object.userData && object.userData.linePoints.length > 2) {

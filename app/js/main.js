@@ -233,13 +233,17 @@ $(document).ready(function() {
 });
 
 function runJobFile() {
-  jobCheckBeforeRun(jobCheckSource(), sendJobFile);
+  var source = jobCheckSource();
+  jobCheckBeforeRun(source, function() {
+    bitChangeRunJob(source, sendJobFile);
+  });
 }
 
-function sendJobFile() {
-  if (gcode) {
+// part: only given when a job with more than one bit runs in parts
+function sendJobFile(part) {
+  if (part || gcode) {
     var formData = new FormData();
-    var blob = new Blob([gcode], {
+    var blob = new Blob([part || gcode], {
       type: 'text/plain'
     });
 

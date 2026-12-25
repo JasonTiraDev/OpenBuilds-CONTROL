@@ -460,17 +460,30 @@
     }
   }
 
-  // CONTROL skips empty and comment-only lines while it streams, so "250 sent" is not line 250 of the file
+  // How many commands CONTROL counts for one line of a file. It skips empty and comment-only lines while it streams,
+  // and asks for the modes ($G) after some others. Same rules as runJob() and addQToEnd() in index.js
+  function sentCount(line) {
+    var tosend = line.replace('%', '').split(';')[0].trim();
+    if (!tosend.length) return 0;
+    var asks = /G5[4-9]|G1[789]|G9[0134]|G2[01]|G40|G43.1|G49|M[0-5]|M30|M[789]/.test(tosend.toUpperCase());
+    return 1 + (asks ? 1 : 0) + (/T[\d.]+/i.test(tosend) ? 1 : 0);
+  }
+
+  // So "250 sent" is not line 250 of the file
   function sentToLine(lines, sent) {
     var count = 0;
     for (var i = 0; i < lines.length; i++) {
-      if (lines[i].replace('%', '').split(';')[0].trim().length) count++;
+      count += sentCount(lines[i]);
       if (count >= sent) return i + 1;
     }
     return lines.length;
   }
 
   var api = {
+    stripComments: stripComments,
+    modalLine: modalLine,
+    spindleLines: spindleLines,
+    fixed: fixed,
     analyse: analyse,
     describeOrigin: describeOrigin,
     travelEnvelope: travelEnvelope,
@@ -478,6 +491,7 @@
     tracePoints: tracePoints,
     stateBefore: stateBefore,
     recoverJob: recoverJob,
+    sentCount: sentCount,
     sentToLine: sentToLine
   };
 

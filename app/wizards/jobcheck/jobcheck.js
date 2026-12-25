@@ -228,7 +228,7 @@ function jobCheckUpdate() {
   notes.push('Cut area: <b>' + jobCheckLength(cut.max.x - cut.min.x) + ' x ' + jobCheckLength(cut.max.y - cut.min.y) + '</b>. The file is in ' + (result.inch ? 'inches' : 'mm') + '.');
   if (result.cuttingWithSpindleOff) notes.push(jobCheckIcon() + 'The file makes cutting moves without switching the spindle on.');
   if (result.rapidsBelowZero && !bedZero) notes.push(jobCheckIcon('bad') + result.rapidsBelowZero + ' rapid move(s) travel sideways below Z0.');
-  if (result.toolChanges) notes.push(jobCheckIcon() + 'The file has ' + result.toolChanges + ' tool change(s). Set Z0 again after each one.');
+  if (result.toolChanges) notes.push(bitChangeNote(jobCheckSource()));
   if (result.probes) notes.push(jobCheckIcon() + 'The file runs a probe.');
   $('#jobCheckNotes').html(notes.join('<br>'));
 
