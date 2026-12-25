@@ -222,6 +222,7 @@ function probePrepUpdate() {
   $('#probePrepContact').html(contact ?
     jobCheckIcon() + 'Contact. Now put the plate back in its place. If nothing touches the bit, the probe is wired wrong or stuck.' :
     probePrep.touched ? jobCheckIcon('ok') + 'The contact works.' :
+    probePrep.phase == 'done' ? 'Done. Test it again before you probe again.' :
     jobCheckIcon('bad') + 'Put the clip on the bit or collet, then lift the plate against the bit until this changes.');
 
   // Anything that stops us?
