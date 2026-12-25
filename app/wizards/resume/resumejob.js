@@ -144,6 +144,7 @@ var resumeJobTemplate = `
     <div id="resumeJobPosition"></div>
     <div id="resumeJobFix">
       <button class="button mini success" id="resumeJobHome" onclick="resumeJobHome()">Raise the bit and home</button>
+      <button class="button mini" id="resumeJobSlip" onclick="resumeJobSlip()">Measure how far it slipped</button>
       <button class="button mini" id="resumeJobProbe" onclick="resumeJobProbe()">Check X, Y and Z with the plate</button>
     </div>
     <div id="resumeJobZero"></div>
@@ -317,6 +318,12 @@ function resumeJobProbe() {
   });
 }
 
+// Before homing, because homing corrects it
+function resumeJobSlip() {
+  $('.resumeJobClose').click();
+  openSlipCheck(openResumeJob);
+}
+
 function resumeJobPutBack() {
   var offset = resumeJob.record.offset;
   probeSetZero({
@@ -397,6 +404,7 @@ function resumeJobUpdate() {
   $('#resumeJobPosition').html(text);
   $('#resumeJobFix').toggle(lost);
   $('#resumeJobHome').prop('disabled', !machine.connected || !!resumeJob.homing || (!machine.idle && laststatus.comms.connectionStatus != 5));
+  $('#resumeJobSlip').toggle(machine.homed && !resumeJob.homed).prop('disabled', !machine.idle);
   $('#resumeJobProbe').prop('disabled', !resumeJob.homed || !machine.idle);
   if (!problem) {
     if (!machine.connected) problem = 'Connect the machine first.';
