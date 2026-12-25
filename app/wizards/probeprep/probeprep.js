@@ -1,12 +1,11 @@
 // Probe Prep: goes to the corner of the stock, asks for the probe plate, checks that it makes contact, probes, and
-// sets the zero that the job expects. Calculations are in probe-plan.js
+// sets the zero that the job expects. Calculations are in probe-plan.js, moves and probing in probe-runner.js
 
 var probePrep = {
   timer: false,
   phase: 'ready', // ready, probing, setting, done
   touched: false, // contact seen, and gone again
   contactOn: false,
-  contacts: [],
   message: ''
 };
 
@@ -65,7 +64,7 @@ var probePrepTemplate = `
     <b>4. Probe</b>
     <div id="probePrepStatus"></div>
     <button class="button success" id="probePrepStart" onclick="probePrepStart()">Probe</button>
-    <button class="button alert" onclick="probePrepStop()">Stop</button>
+    <button class="button alert" onclick="probeStop()">Stop</button>
     <button class="button primary" id="probePrepNext" onclick="probePrepCheckJob()">Plate and clip are off: check my job</button>
   </div>
 </div>`;
@@ -98,15 +97,6 @@ function probePrepForget() {
     return item.name !== name;
   })));
   probePrepShowCorners();
-}
-
-// Machine coordinates of the bit
-function probePrepPosition(machine) {
-  return {
-    x: machine.work.x + machine.offset.x,
-    y: machine.work.y + machine.offset.y,
-    z: machine.work.z + machine.offset.z
-  };
 }
 
 function probePrepOptions() {
@@ -209,16 +199,9 @@ function probePrepUpdate() {
 
   $('#probePrepPlace').html(options.xy ?
     'Put the plate on the <b>front left</b> corner of the stock. Move until the tip of the bit is right above the <b>hole</b> in the plate, 5 to 10 mm higher than the plate.' :
-    'Put the plate flat on the stock, and move until the bit is above solid metal, 5 to 10 mm higher than the plate.');
+    'Put the plate <b>upside down</b> anywhere on the stock, so that it lies flat. Only on a corner it goes the right way up. Move until the bit is above solid metal (not the hole or the raised lip), 5 to 10 mm higher than the plate.');
 
-  // Contact: must be seen on, and then off again. That proves the clip, the wires and the plate
-  var contact = !!laststatus && laststatus.machine.inputs.indexOf('P') != -1;
-  if (!busy) {
-    // Only counts when the machine stands still: a bit that bumps into something on its way is not a test
-    if (!machine.idle) probePrep.contactOn = false;
-    else if (contact) probePrep.contactOn = true;
-    else if (probePrep.contactOn) probePrep.touched = true;
-  }
+  var contact = probeContactTest(probePrep, machine);
   $('#probePrepContact').html(contact ?
     jobCheckIcon() + 'Contact. Now put the plate back in its place. If nothing touches the bit, the probe is wired wrong or stuck.' :
     probePrep.touched ? jobCheckIcon('ok') + 'The contact works.' :
@@ -232,7 +215,7 @@ function probePrepUpdate() {
   else if (!machine.envelope) problem = 'The machine travel ($130, $131, $132) is not known.';
   else problem = ProbePlan.checkInputs(options);
   if (!problem && !shift) problem = 'Enter the size of the stock.';
-  if (!problem && GcodeAnalysis.checkTravel(ProbePlan.area(probePrepPosition(machine), options.xy), {
+  if (!problem && GcodeAnalysis.checkTravel(ProbePlan.area(probePosition(machine), options.xy), {
       x: 0,
       y: 0,
       z: 0
@@ -252,87 +235,31 @@ function probePrepUpdate() {
   else $('#probePrepStatus').html(probePrep.touched ? 'Ready. The spindle stays off. Keep a hand near the stop button.' : 'Test the contact first.');
 }
 
-function probePrepFeed(axis) {
-  return axis == 'Z' ? Math.min(800, parseFloat(grblParams.$112) || 500) : Math.min(2500, parseFloat(grblParams.$110) || 1000, parseFloat(grblParams.$111) || 1000);
-}
-
-// Same as in Check my Job: jogs can be stopped at any moment without losing position
 function probePrepGo() {
-  var machine = jobCheckMachine();
   var name = $('#probePrepCorner').val();
   var corner = probePrepCorners().filter(function(item) {
     return item.name === name;
   })[0];
-  if (!corner || !machine.idle || !machine.homed || !machine.envelope) return;
-  var top = machine.envelope.max.z - (parseFloat(grblParams.$27) || 1);
-  sendGcode(['M5',
-    '$J=G53 G90 G21 Z' + top.toFixed(3) + ' F' + probePrepFeed('Z'),
-    '$J=G53 G90 G21 X' + corner.x.toFixed(3) + ' Y' + corner.y.toFixed(3) + ' F' + probePrepFeed('X')
-  ].join('\n'));
+  if (corner) probeGoAbove(corner);
 }
 
 function probePrepJog(axis, direction) {
-  var machine = jobCheckMachine();
-  if (!machine.idle || !machine.homed || !machine.envelope) return;
-  // Stay inside the travel, also when soft limits are off
-  var name = axis.toLowerCase();
-  var now = probePrepPosition(machine)[name];
-  var pulloff = parseFloat(grblParams.$27) || 1;
-  var step = parseFloat($('#probePrepStep').val());
-  if (axis == 'Z' && direction < 0) step = Math.min(step, 5); // the bit is above the plate, so only small steps down
-  var target = now + direction * step;
-  target = Math.min(Math.max(target, machine.envelope.min[name] + pulloff), machine.envelope.max[name] - (axis == 'Z' ? pulloff : 0));
-  if (Math.abs(target - now) < 0.01) return;
-  sendGcode('$J=G53 G90 G21 ' + axis + target.toFixed(3) + ' F' + probePrepFeed(axis));
-}
-
-function probePrepStop() {
-  if (probePrep.phase == 'probing') {
-    probePrepFail('Stopped. Home the machine again before you go on.');
-    socket.emit('stop', {
-      stop: true,
-      jog: false,
-      abort: false
-    });
-  } else {
-    cancelJog();
-  }
+  probeJogStep(axis, direction, parseFloat($('#probePrepStep').val()));
 }
 
 function probePrepFail(reason) {
-  clearInterval(probePrep.watch);
-  socket.off('prbResult', probePrepContactFound);
   probePrep.phase = 'ready';
   probePrep.touched = false;
   probePrep.contactOn = false;
   probePrep.message = jobCheckIcon('bad') + reason + '<br>The zero was not changed.';
-  // The routine uses relative moves, and is cut short here. Put that back as soon as the machine listens again
-  var restore = setInterval(function() {
-    if (!laststatus || laststatus.comms.connectionStatus < 1) clearInterval(restore);
-    else if (jobCheckMachine().idle) {
-      clearInterval(restore);
-      sendGcode('G90');
-    }
-  }, 250);
-}
-
-function probePrepContactFound(result) {
-  var scale = parseInt(grblParams.$13) == 1 ? 25.4 : 1;
-  probePrep.contacts.push({
-    x: parseFloat(result.x) * scale,
-    y: parseFloat(result.y) * scale,
-    z: parseFloat(result.z) * scale,
-    ok: parseInt(result.state) > 0
-  });
 }
 
 function probePrepStart() {
   probePrepUpdate();
   if ($('#probePrepStart').prop('disabled')) return;
-  var start = probePrepPosition(jobCheckMachine());
+  var start = probePosition(jobCheckMachine());
   var options = probePrepOptions();
   var shift = probePrepShift();
-  var plan = ProbePlan.sequence(start, options.xy);
   localStorage.setItem('probePrepSettings', JSON.stringify({
     plateZ: options.plate.thickness,
     plateXY: options.plate.edge,
@@ -340,53 +267,27 @@ function probePrepStart() {
   }));
 
   probePrep.phase = 'probing';
-  probePrep.contacts = [];
   probePrep.message = jobCheckIcon() + 'Probing...';
+  probeRun(ProbePlan.sequence(start, options.xy), function(contacts) {
+    probePrepFinish(contacts, start, options, shift);
+  }, probePrepFail);
   probePrepUpdate();
-  socket.off('prbResult'); // Disable old listeners
-  socket.on('prbResult', probePrepContactFound);
-  socket.emit('runJob', {
-    data: plan.gcode,
-    isJob: false,
-    completedMsg: false,
-    fileName: ""
-  });
-
-  var idle = 0;
-  clearInterval(probePrep.watch);
-  probePrep.watch = setInterval(function() {
-    var comms = laststatus.comms;
-    if (comms.connectionStatus < 1) {
-      probePrepFail('The connection was lost.');
-    } else if (comms.connectionStatus == 5 || comms.runStatus == 'Alarm') {
-      probePrepFail('The probe did not find the plate where it should be. Clear the alarm, home the machine, and check the plate and the clip.');
-    } else {
-      idle = comms.runStatus == 'Idle' && comms.connectionStatus == 2 ? idle + 1 : 0;
-      if (idle < (probePrep.contacts.length == plan.probes ? 4 : 20)) return;
-      clearInterval(probePrep.watch);
-      socket.off('prbResult', probePrepContactFound);
-      probePrepFinish(start, options, shift);
-    }
-  }, 200);
 }
 
-function probePrepFinish(start, options, shift) {
-  var found = ProbePlan.corner(probePrep.contacts, start, options);
+function probePrepFinish(contacts, start, options, shift) {
+  var found = ProbePlan.corner(contacts, start, options);
   if (found.error) {
     probePrepFail(found.error);
     return;
   }
+  var zero = {};
+  Object.keys(found).forEach(function(axis) {
+    zero[axis] = found[axis] + shift[axis];
+  });
   probePrep.phase = 'setting';
-  sendGcode(ProbePlan.setZero(found, shift, probePrepPosition(jobCheckMachine())));
-
-  // Read back what the controller made of it
-  setTimeout(function() {
-    var offset = jobCheckMachine().offset;
-    var wrong = ['x', 'y', 'z'].some(function(axis) {
-      return found[axis] !== undefined && !(Math.abs(offset[axis] - found[axis] - shift[axis]) < 0.05);
-    });
-    if (wrong) {
-      probePrepFail('The controller did not take the new zero.');
+  probeSetZero(zero, function(ok) {
+    if (!ok) {
+      probePrepFail('');
       probePrep.message = jobCheckIcon('bad') + 'The controller did not take the new zero. Do not run a job before you probe again.';
       return;
     }
@@ -398,7 +299,7 @@ function probePrepFinish(start, options, shift) {
     if (options.xy) message += probePrepRemember(found);
     probePrep.message = message + '<br>Take the plate <b>and the clip</b> off before you start the spindle.';
     probePrepUpdate();
-  }, 1500);
+  });
 }
 
 // Keeps the corner for next time, and tells how far it is from the last time
