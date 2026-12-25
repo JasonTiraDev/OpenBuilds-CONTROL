@@ -7,7 +7,10 @@
 
   var APPROACH = 5; // every corner is reached from the front left, so that play in the screws moves all marks the same way
   var SMALLEST = 200; // a smaller rectangle can't be measured well enough
-  var READING = 0.5; // how exactly a tape measure can be read
+  var READING = { // how exactly the difference between the diagonals can be measured
+    tape: 0.5,
+    caliper: 0.2 // the caliper itself is better, but the marks have a width
+  };
   var GOOD = 0.0005; // 0.5 mm per meter
   var SCREW = 8; // the standard OpenBuilds lead screw moves this far in one turn
 
@@ -48,12 +51,28 @@
     return match ? parseInt(match[1] || 0) + parseInt(match[2]) / parseInt(match[3]) : NaN;
   }
 
+  // With a stick and a caliper only the difference is measured. That is enough, because the size of the rectangle is known.
+  // longer: 'right' if the diagonal from the front left to the back right is the longer one, or 'left' for the other
+  function fromGap(points, gap, longer) {
+    var middle = diagonal(points);
+    var half = longer == 'right' ? gap / 2 : -gap / 2;
+    return {
+      toBackRight: middle + half,
+      toBackLeft: middle - half
+    };
+  }
+
+  // How long both diagonals should be
+  function diagonal(points) {
+    return Math.sqrt(Math.pow(points[2].x - points[0].x, 2) + Math.pow(points[2].y - points[0].y, 2));
+  }
+
   // points: from corners(). toBackRight: measured from front left to back right. toBackLeft: from front right to back left.
-  // span: from the left to the right Y screw
-  function result(points, toBackRight, toBackLeft, span) {
+  // span: from the left to the right Y screw. method: 'tape' or 'caliper'
+  function result(points, toBackRight, toBackLeft, span, method) {
     var width = points[1].x - points[0].x;
     var depth = points[3].y - points[0].y;
-    var expected = Math.sqrt(width * width + depth * depth);
+    var expected = diagonal(points);
     if (!(toBackRight > 0 && toBackLeft > 0)) return { error: 'Enter both diagonals.' };
     // The squares of the diagonals add up to the same, however crooked the gantry is
     var size = Math.sqrt((toBackRight * toBackRight + toBackLeft * toBackLeft) / 2) / expected - 1;
@@ -72,7 +91,8 @@
       degrees: Math.asin(slope) * 180 / Math.PI,
       move: Math.abs(slope) * span, // how far one end of the gantry has to go
       turns: Math.abs(slope) * span / SCREW,
-      uncertain: READING * perReading * span, // what a reading error of the tape does to that
+      reading: READING[method],
+      uncertain: READING[method] * perReading * span, // what a reading error does to that
       ahead: slope > 0 ? 'right' : 'left', // the end that is too far to the back
       good: Math.abs(slope) <= GOOD,
       size: size // how much too large (or small) the machine moves
@@ -84,6 +104,8 @@
     SCREW: SCREW,
     corners: corners,
     approach: approach,
+    diagonal: diagonal,
+    fromGap: fromGap,
     parseLength: parseLength,
     result: result
   };

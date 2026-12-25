@@ -1,5 +1,5 @@
 // Gantry square check. The machine goes to the corners of a large rectangle, the user presses a small mark at each one and
-// measures both diagonals with a tape measure. Tells which end of the gantry is ahead, how far, and how to correct it.
+// compares both diagonals, with a stick and a caliper or with a tape measure. Tells which end of the gantry is ahead, how far, and how to correct it.
 // The spindle stays off, and nothing is changed in the controller. Calculations are in square-plan.js, moves are like
 // those of the bed check.
 
@@ -38,10 +38,22 @@ var squareCheckTemplate = `
     </div>
     <hr class="mt-1 mb-1">
     </div>
-    <b>3. Measure both diagonals</b>
+    <b>3. Compare both diagonals</b>
+    <select id="squareCheckMethod" class="input-small">
+      <option value="caliper">With a stick and a caliper (most exact)</option>
+      <option value="tape">With a tape measure</option>
+    </select>
+    <div class="squareCheckCaliper">
+      <div class="text-small">Take a straight stick that is a bit longer than the diagonal<span id="squareCheckLength"></span>. Put a thin nail through it near one end, close to the edge, so that the tip just sticks out.
+        Put the tip in mark 1, and draw a fine line on the edge of the stick at mark 3. Then put the tip in mark 2, and draw a line on the same edge at mark 4. Measure between the two lines with the caliper.</div>
+      <div>Between the two lines (<span class="squareCheckUnit"></span>): <input id="squareCheckGap" type="text" style="width: 110px;"></div>
+      <div>Further from the nail: <select id="squareCheckLonger" class="input-small"><option value="">Choose...</option><option value="right">the line for 1 to 3</option><option value="left">the line for 2 to 4</option></select></div>
+    </div>
+    <div class="squareCheckTape">
     <div class="text-small">From the middle of one mark to the middle of the other, as exactly as you can. The hook of a tape measure has play, so start at the <span id="squareCheckHook"></span> line and subtract that.</div>
     <div>Front left to back right (<span class="squareCheckUnit"></span>): <input id="squareCheckD1" type="text" style="width: 110px;"></div>
     <div>Front right to back left (<span class="squareCheckUnit"></span>): <input id="squareCheckD2" type="text" style="width: 110px;"></div>
+    </div>
     <div>Distance between the left and right Y screws (<span class="squareCheckUnit"></span>): <input id="squareCheckSpan" type="number" min="0" step="any" style="width: 110px;"></div>
     <div id="squareCheckFix"></div>
   </div>
@@ -77,7 +89,8 @@ function openSquareCheck() {
   $('#squareCheckPress').html(squareCheckFine(SQUARE_PRESS));
   $('#squareCheckInset').val(squareCheckShown(saved.inset >= 0 ? saved.inset : 60)).on('input change', squareCheckReset);
   $('#squareCheckSpan').val(squareCheckShown(saved.span || 1500));
-  $('#squareCheckD1, #squareCheckD2, #squareCheckSpan').on('input change', squareCheckMeasured);
+  $('#squareCheckMethod').val(saved.method || 'caliper');
+  $('#squareCheckD1, #squareCheckD2, #squareCheckGap, #squareCheckLonger, #squareCheckMethod, #squareCheckSpan').on('input change', squareCheckMeasured);
   squareCheck.phase = 'ready';
   squareCheckReset();
   clearInterval(squareCheck.timer);
@@ -114,7 +127,7 @@ function squareCheckReset() {
   squareCheck.marks = [];
   squareCheck.result = false;
   squareCheck.message = '';
-  $('#squareCheckD1, #squareCheckD2').val('');
+  $('#squareCheckD1, #squareCheckD2, #squareCheckGap, #squareCheckLonger').val('');
   squareCheckUpdate();
 }
 
@@ -165,7 +178,11 @@ function squareCheckUpdate() {
   $('.squareCheckMove').prop('disabled', busy || !!problem || !machine.idle || marked);
   $('.squareCheckZ').prop('disabled', busy || !!problem || !machine.idle || place == 'away' || place == 'low');
   $('#squareCheckMark').prop('disabled', busy || !!problem || !machine.idle || !!place);
-  $('#squareCheckD1, #squareCheckD2').prop('disabled', !marked || busy);
+  $('#squareCheckD1, #squareCheckD2, #squareCheckGap, #squareCheckLonger').prop('disabled', !marked || busy);
+  var caliper = $('#squareCheckMethod').val() == 'caliper';
+  $('.squareCheckCaliper').toggle(caliper);
+  $('.squareCheckTape').toggle(!caliper);
+  $('#squareCheckLength').html(squareCheck.points.length ? ' (' + squareCheckFine(SquarePlan.diagonal(squareCheck.points)) + ')' : '');
   $('#squareCheckInset').prop('disabled', busy || number > 0);
   $('#squareCheckHome').toggle(machine.connected && (!machine.homed || !!squareCheck.result)).prop('disabled', busy || (!machine.idle && laststatus.comms.connectionStatus != 5));
   $('#squareCheckAgain').toggle(number > 0).prop('disabled', busy);
@@ -174,7 +191,7 @@ function squareCheckUpdate() {
   var status = squareCheck.message ? squareCheck.message + '<br>' : '';
   if (busy) status = jobCheckIcon() + 'Moving. Keep your hands away.';
   else if (squareCheck.result) status = squareCheckResultText(squareCheck.result);
-  else if (marked) status += '<b>All four corners are marked.</b> Measure both diagonals and enter them on the left. They should be about ' + squareCheckFine(squareCheckExpected()) + '.';
+  else if (marked) status += '<b>All four corners are marked.</b> Compare both diagonals like it says on the left, and enter what you measured.' + (caliper ? '' : ' They should be about ' + squareCheckFine(SquarePlan.diagonal(squareCheck.points)) + '.');
   else if (problem) status += jobCheckIcon('bad') + problem;
   else if (place == 'away') status += '<b>Corner ' + (number + 1) + ' of 4.</b> Use the button to go above the ' + point.name + ' corner.';
   else if (place == 'low') status += jobCheckIcon('bad') + 'Z cannot go lower. Let the bit stick out further, or put something flat of the same thickness under all four marks. Then start over.';
@@ -188,11 +205,6 @@ function squareCheckUpdate() {
   var last = squareCheckSaved('Last');
   $('#squareCheckLast').html(last.text && !squareCheck.result ? 'Last time: ' + last.text : '');
   $('#squareCheckMap').html(squareCheckDraw(machine));
-}
-
-function squareCheckExpected() {
-  var p = squareCheck.points;
-  return Math.sqrt(Math.pow(p[2].x - p[0].x, 2) + Math.pow(p[2].y - p[0].y, 2));
 }
 
 function squareCheckJog(direction) {
@@ -257,18 +269,32 @@ function squareCheckStop() {
   probeStop();
 }
 
-// Both diagonals are filled in
+// What was measured, as two diagonals. False if it is not filled in yet
+function squareCheckDiagonals(method) {
+  if (method == 'tape') return $('#squareCheckD1').val() && $('#squareCheckD2').val() ? {
+    toBackRight: squareCheckNumber('squareCheckD1'),
+    toBackLeft: squareCheckNumber('squareCheckD2')
+  } : false;
+  var gap = squareCheckNumber('squareCheckGap');
+  var longer = $('#squareCheckLonger').val();
+  return $('#squareCheckGap').val() && (longer || gap === 0) ? SquarePlan.fromGap(squareCheck.points, gap, longer) : false;
+}
+
 function squareCheckMeasured() {
   var span = squareCheckNumber('squareCheckSpan');
-  if (span > 0) localStorage.setItem('squareCheckSettings', JSON.stringify(Object.assign(squareCheckSaved('Settings'), {
+  var method = $('#squareCheckMethod').val();
+  localStorage.setItem('squareCheckSettings', JSON.stringify(Object.assign(squareCheckSaved('Settings'), {
+    method: method
+  }, span > 0 ? {
     span: span
-  })));
+  } : {})));
   squareCheck.result = false;
   squareCheck.message = '';
-  if (squareCheck.marks.length == 4 && $('#squareCheckD1').val() && $('#squareCheckD2').val()) {
-    var result = SquarePlan.result(squareCheck.points, squareCheckNumber('squareCheckD1'), squareCheckNumber('squareCheckD2'), span);
-    if (result.error == 'far') squareCheck.message = jobCheckIcon('bad') + 'That does not fit with these marks. Check both numbers.';
-    else if (result.error) squareCheck.message = jobCheckIcon('bad') + result.error;
+  var diagonals = squareCheck.marks.length == 4 && squareCheckDiagonals(method);
+  if (diagonals) {
+    var result = SquarePlan.result(squareCheck.points, diagonals.toBackRight, diagonals.toBackLeft, span, method);
+    if (result.error == 'far') squareCheck.message = jobCheckIcon('bad') + 'That does not fit with these marks. Check what you entered.';
+    else if (result.error) squareCheck.message = jobCheckIcon('bad') + 'Enter a number.';
     else if (!(span > 0)) squareCheck.message = jobCheckIcon('bad') + 'Enter the distance between the Y screws.';
     else {
       squareCheck.result = result;
@@ -290,7 +316,7 @@ function squareCheckResultText(result) {
   var text = jobCheckIcon(result.good ? 'ok' : 'bad') + '<b>' + (result.good ? 'The gantry is square enough.' : 'The gantry is not square.') + '</b><br>';
   text += 'The diagonals differ by ' + squareCheckFine(Math.abs(result.difference)) + '. ';
   if (result.move >= 0.05) text += 'The <b>' + result.ahead + '</b> end of the gantry is <b>' + squareCheckFine(result.move) + '</b> too far to the back (' + Math.abs(result.degrees).toFixed(3) + '&deg;). A panel gets out of square by ' + squareCheckFine(Math.abs(result.slope) * foot) + ' for every ' + (unit == 'in' ? 'foot' : 'meter') + '.';
-  text += '<br><span class="text-small">A tape measure that is read ' + squareCheckFine(0.5) + ' wrong changes this by ' + squareCheckFine(result.uncertain) + '.</span><br>';
+  text += '<br><span class="text-small">Measuring ' + squareCheckFine(result.reading) + ' wrong changes this by ' + squareCheckFine(result.uncertain) + '.</span><br>';
   if (Math.abs(result.size) > 0.002) text += jobCheckIcon() + 'Both diagonals are ' + Math.abs(result.size * 100).toFixed(1) + '% too ' + (result.size > 0 ? 'long' : 'short') + '. That has nothing to do with square: calibrate the steps per mm of X and Y in the same menu.<br>';
   return text;
 }

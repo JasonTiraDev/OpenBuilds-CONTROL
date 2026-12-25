@@ -28,7 +28,7 @@ test('corners: inside the travel, also on the way there', () => {
 test('result: finds the side and the distance', () => {
   const points = S.corners(envelope, 60, 5);
   for (const right of [0.01, 0.002, -0.002, -0.01]) {
-    const r = S.result(points, ...measure(points, right), 1400);
+    const r = S.result(points, ...measure(points, right), 1400, 'tape');
     near(r.slope, right, 1e-6);
     near(r.move, Math.abs(right) * 1400, 1e-3);
     near(r.turns, r.move / 8);
@@ -36,12 +36,12 @@ test('result: finds the side and the distance', () => {
     assert.equal(r.good, false);
     near(r.size, 0, 1e-6);
   }
-  assert.equal(S.result(points, ...measure(points, 0), 1400).good, true);
+  assert.equal(S.result(points, ...measure(points, 0), 1400, 'tape').good, true);
 });
 
 test('result: wrong steps per mm and even play in the screws do not look like a crooked gantry', () => {
   const points = S.corners(envelope, 60, 5);
-  const r = S.result(points, ...measure(points, 0.002, 1.004, { x: -0.3, y: 0.2 }), 1400);
+  const r = S.result(points, ...measure(points, 0.002, 1.004, { x: -0.3, y: 0.2 }), 1400, 'tape');
   near(r.slope, 0.002, 1e-6);
   near(r.size, 0.004, 1e-6);
 });
@@ -49,16 +49,32 @@ test('result: wrong steps per mm and even play in the screws do not look like a 
 test('result: a reading error has the effect that it promises', () => {
   const points = S.corners(envelope, 60, 5);
   const [a, b] = measure(points, 0.002);
-  const right = S.result(points, a, b, 1400);
-  near(Math.abs(S.result(points, a + 0.5, b, 1400).move - right.move), right.uncertain, 0.01);
+  const right = S.result(points, a, b, 1400, 'tape');
+  near(Math.abs(S.result(points, a + 0.5, b, 1400, 'tape').move - right.move), right.uncertain, 0.01);
+});
+
+test('fromGap: the gap on a stick gives the same as both lengths', () => {
+  const points = S.corners(envelope, 60, 5);
+  for (const right of [0.004, -0.004]) {
+    const [a, b] = measure(points, right);
+    const d = S.fromGap(points, Math.abs(a - b), a > b ? 'right' : 'left');
+    const r = S.result(points, d.toBackRight, d.toBackLeft, 1400, 'caliper');
+    near(r.slope, right, 1e-6);
+    assert.equal(r.ahead, right > 0 ? 'right' : 'left');
+    near(r.uncertain, S.result(points, a, b, 1400, 'tape').uncertain * 0.4, 1e-6);
+  }
+  const even = S.fromGap(points, 0, '');
+  near(S.result(points, even.toBackRight, even.toBackLeft, 1400, 'caliper').move, 0);
+  const typo = S.fromGap(points, 47, 'left');
+  assert.equal(S.result(points, typo.toBackRight, typo.toBackLeft, 1400, 'caliper').error, 'far');
 });
 
 test('result: refuses typing mistakes', () => {
   const points = S.corners(envelope, 60, 5);
   const [a, b] = measure(points, 0);
-  assert.equal(S.result(points, a, NaN, 1400).error, 'Enter both diagonals.');
-  assert.equal(S.result(points, a + 36, b, 1400).error, 'far');
-  assert.equal(S.result(points, a / 25.4, b / 25.4, 1400).error, 'far');
+  assert.equal(S.result(points, a, NaN, 1400, 'tape').error, 'Enter both diagonals.');
+  assert.equal(S.result(points, a + 36, b, 1400, 'tape').error, 'far');
+  assert.equal(S.result(points, a / 25.4, b / 25.4, 1400, 'tape').error, 'far');
 });
 
 test('parseLength: decimals and fractions', () => {
