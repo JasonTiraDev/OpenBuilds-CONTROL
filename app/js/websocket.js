@@ -399,6 +399,7 @@ function initSocket() {
 
     if (total > done) {
       localStorage.setItem('gcodeLineNumber', bitChangeLinesSent(done)); //recovery line number
+      jobTrack.sent = bitChangeLinesSent(done);
     }
 
     if (laststatus) {

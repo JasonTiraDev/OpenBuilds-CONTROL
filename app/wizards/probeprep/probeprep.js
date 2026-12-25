@@ -119,8 +119,10 @@ function probePrepShift() {
   });
 }
 
-function openProbePrep() {
+// next: where to go when it is done, instead of Check my Job
+function openProbePrep(next) {
   if (probePrep.phase == 'probing' || probePrep.phase == 'setting') return;
+  probePrep.next = next || false;
   Metro.dialog.create({
     title: "<i class='fas fa-fw fa-podcast fa-rotate-180'></i> Probe Prep",
     content: probePrepTemplate,
@@ -135,6 +137,7 @@ function openProbePrep() {
     }]
   });
   $('#probePrepBody').closest('.dialog').css('top', '10px');
+  if (next) $('#probePrepNext').html('Plate and clip are off: go on');
   $('.probePrepUnit').html(unit == 'in' ? 'in' : 'mm');
   probePrep.phase = 'ready';
   probePrep.message = '';
@@ -332,5 +335,6 @@ function probePrepRemember(found) {
 
 function probePrepCheckJob() {
   $('#probePrepBody').closest('.dialog').find('.probePrepClose').click();
-  openJobCheck();
+  if (probePrep.next) probePrep.next();
+  else openJobCheck();
 }

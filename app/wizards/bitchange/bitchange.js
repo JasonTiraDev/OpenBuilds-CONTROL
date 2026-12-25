@@ -46,13 +46,14 @@ var bitChangeTemplate = `
     <b>Change the bit</b><br>
     <button class="button mini success bitChangeMove" onclick="bitChangePark()">Raise the bit and park within reach</button>
     <button class="button mini outline bitChangeMove" onclick="bitChangeSavePark()">Always park where it is now</button>
+    <button class="button mini outline bitChangeMove" onclick="sendGcode('$H')" title="Corrects steps that were lost while cutting. The zero stays the same">Home again</button>
+    <div class="text-small">Did the machine bump or skip while it was cutting? Then home it again here. That corrects its position, and the zero of the job stays the same.</div>
     <ol>
-      <li><b>Switch off the power of the spindle or router.</b> Take the clip and the plate away.</li>
+      <li><b>Switch off only the spindle or router.</b> Leave the machine itself on: the motors have to keep holding their position. Take the clip and the plate away.</li>
       <li>Put in <b id="bitChangeName"></b>. Don't push the machine sideways: it does not notice, and X and Y would be off.</li>
       <li>Tighten it, and turn it by hand to check that it sits well.</li>
     </ol>
-    <div id="bitChangeMotors"></div>
-    <label><input type="checkbox" id="bitChangeIsIn"> The new bit is in and tight, and the power is still off</label><br>
+    <label><input type="checkbox" id="bitChangeIsIn"> The new bit is in and tight, and the spindle is still off</label><br>
     <button class="button success" id="bitChangeNext" onclick="bitChangeGo('new')">Next</button>
   </div>
 
@@ -110,6 +111,15 @@ function bitChangePlate() {
   };
 }
 
+// $1 = 255: the motors stay on and hold their position while the machine stands still
+function bitChangeMotorsHold() {
+  return parseInt(grblParams.$1) == 255;
+}
+
+function bitChangeHoldMotors() {
+  sendGcode('$1=255\n$$');
+}
+
 // ---- The job ----
 
 // For Check my Job
@@ -127,13 +137,36 @@ function bitChangeRunJob(source, send) {
   var machine = jobCheckMachine();
   var split = BitPlan.split(source, machine.envelope ? probeTop(machine) : 0);
   if (!split.error && split.parts.length < 2) {
-    send();
+    send(source);
     return;
   }
   var problem = split.error;
   if (!problem && !(machine.homed && machine.envelope)) problem = 'This job uses more than one bit. Home the machine first, so that CONTROL knows how to raise the bit for the change.';
   if (problem) {
     Metro.toast.create(problem, null, 10000, 'bg-red');
+    return;
+  }
+  if (!bitChangeMotorsHold()) {
+    Metro.dialog.create({
+      title: "<i class='fas fa-exclamation-triangle fg-red'></i> The motors would let go",
+      content: '<div>This job stops to change the bit. The motors have to hold their position while you do that, but they are set to switch off when the machine stands still ($1).</div>',
+      clsDialog: 'dark',
+      actions: [{
+        caption: "Keep the motors on, and start",
+        cls: "js-dialog-close success",
+        onclick: function() {
+          bitChangeHoldMotors();
+          setTimeout(function() {
+            if (bitChangeMotorsHold()) bitChangeRunJob(source, send);
+            else Metro.toast.create('The controller did not take the setting. The job was not started.', null, 8000, 'bg-red');
+          }, 2000);
+        }
+      }, {
+        caption: "Cancel",
+        cls: "js-dialog-close",
+        onclick: function() {}
+      }]
+    });
     return;
   }
   bitChange.parts = split.parts;
@@ -172,8 +205,9 @@ function bitChangeSendPart(index) {
       bitChange.index = index + 1;
       bitChangeOpen();
     } else if (lost > 20) {
+      jobTrackStopped('stop');
       bitChangeEnd();
-      Metro.toast.create('This part of the job did not finish, so the bit change was not started. Use Recover Job to go on.', null, 10000, 'bg-red');
+      Metro.toast.create('This part of the job did not finish, so the bit change was not started. Use Resume Job in the wizards menu to go on.', null, 10000, 'bg-red');
     }
   }, 250);
 }
@@ -226,9 +260,8 @@ function bitChangeOpen() {
       cls: "js-dialog-close bitChangeClose",
       onclick: function() {
         if (!bitChange.parts) return;
-        var line = bitChange.parts[bitChange.index].line;
+        jobTrackStopped('cancel', bitChange.parts[bitChange.index].line);
         bitChangeEnd();
-        Metro.toast.create('Job cancelled before the next bit. To go on with it later: set the zero, then Recover Job from line ' + line + '.', null, 15000);
       }
     }]
   });
@@ -337,8 +370,7 @@ function bitChangeUpdate() {
   $('#bitChangeBegin').prop('disabled', !!problem || !machine.idle || (!spot && !bitChangeZeroShift()));
 
   // Park
-  var idleDelay = parseInt(grblParams.$1);
-  $('#bitChangeMotors').html(idleDelay == 255 ? '' : jobCheckIcon('bad') + 'The motors let go when the machine stands still ($1 is not 255), so it moves easily while you tighten the bit. Set $1 to 255 in the Grbl settings before you rely on this.');
+  if (!problem && !bitChangeMotorsHold()) problem = 'The motors let go when the machine stands still ($1 is not 255). <button class="button mini success" onclick="bitChangeHoldMotors()">Keep the motors on</button>';
   $('#bitChangeNext').prop('disabled', !!problem || !machine.idle || !$('#bitChangeIsIn').prop('checked'));
 
   // Probe

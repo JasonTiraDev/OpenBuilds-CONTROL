@@ -235,12 +235,14 @@ $(document).ready(function() {
 function runJobFile() {
   var source = jobCheckSource();
   jobCheckBeforeRun(source, function() {
+    jobTrackStart(source);
     bitChangeRunJob(source, sendJobFile);
   });
 }
 
-// part: only given when a job with more than one bit runs in parts
+// part: what to send, if that is not the whole file. A job with more than one bit runs in parts
 function sendJobFile(part) {
+  jobTrackSending();
   if (part || gcode) {
     var formData = new FormData();
     var blob = new Blob([part || gcode], {

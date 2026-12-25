@@ -95,7 +95,7 @@ function probeRun(plan, onDone, onFail) {
     if (comms.connectionStatus < 1) {
       probeRunFailed('The connection was lost.');
     } else if (comms.connectionStatus == 5 || comms.runStatus == 'Alarm') {
-      probeRunFailed('The probe did not find the plate where it should be. Clear the alarm, home the machine, and check the plate and the clip.');
+      probeRunFailed('The probe did not find the plate where it should be. Clear the alarm, raise the bit, and check the plate and the clip.');
     } else {
       idle = comms.runStatus == 'Idle' && comms.connectionStatus == 2 ? idle + 1 : 0;
       if (idle < (probeRunner.contacts.length == plan.probes ? 4 : 20)) return;
@@ -127,7 +127,7 @@ function probeRunFailed(reason) {
 // Stop button: works for the routine and for the moves before it
 function probeStop() {
   if (probeRunner.running) {
-    probeRunFailed('Stopped. Home the machine again before you go on.');
+    probeRunFailed('Stopped.');
     socket.emit('stop', {
       stop: true,
       jog: false,

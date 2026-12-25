@@ -384,6 +384,7 @@ var statusLoop;
 var frontEndUpdateLoop, sysinfoUpdateLoop
 
 var queueCounter;
+var keepHomedUntil = 0; // a reset by CONTROL itself, while the machine stands still, does not lose the position
 var listPortsLoop;
 
 var GRBL_RX_BUFFER_SIZE = 127; // 128 characters
@@ -1414,7 +1415,8 @@ io.on("connection", function(socket) {
             //     addQRealtime("?");
             //   }
             // }, 200);
-            status.machine.modals.homedRecently = false;
+            if (Date.now() > keepHomedUntil) status.machine.modals.homedRecently = false;
+            keepHomedUntil = 0;
           } else if (data.indexOf("LPC176") >= 0) { // LPC1768 or LPC1769 should be Smoothieware
             status.comms.blocked = false;
             debug_log("Smoothieware detected");
@@ -2181,7 +2183,7 @@ io.on("connection", function(socket) {
               if (jogWindow) {
                 jogWindow.setProgressBar(0);
               }
-              addQRealtime(String.fromCharCode(0x18)); // ctrl-x
+              softReset(status.comms.runStatus == 'Alarm'); // homing is only still valid here if the alarm did not lose the position
               setTimeout(function() {
                 addQRealtime('$X\n');
                 debug_log('Sent: $X');
@@ -3266,6 +3268,28 @@ if (isElectron()) {
 }
 
 
+// A reset while the machine still moves loses the position. So a stop first waits until the hold is complete, and only
+// then resets. The hold itself starts right away
+function resetAfterHold(deadline) {
+  if (status.comms.connectionStatus < 1) return;
+  var state = status.comms.runStatus;
+  if (state == 'Hold:0' || state == 'Idle') softReset(true);
+  else if (state == 'Alarm' || Date.now() > deadline) softReset(false);
+  else {
+    addQRealtime('?');
+    setTimeout(function() {
+      resetAfterHold(deadline);
+    }, 50);
+  }
+}
+
+// keepsPosition: the machine stood still, so homing stays valid
+function softReset(keepsPosition) {
+  keepHomedUntil = keepsPosition ? Date.now() + 3000 : 0;
+  addQRealtime(String.fromCharCode(0x18)); // ctrl-x
+  debug_log('Sent: Code(0x18)');
+}
+
 function stop(data) {
   //data = { stop: false, jog: false, abort: true}
   if (status.comms.connectionStatus > 0) {
@@ -3292,9 +3316,11 @@ function stop(data) {
 
         debug_log('Cleaning Queue');
         if (!data.jog) {
+          var wasHoming = status.comms.runStatus == 'Home';
+          io.sockets.emit('jobStopped', true);
           setTimeout(function() {
-            addQRealtime(String.fromCharCode(0x18)); // ctrl-x
-            debug_log('Sent: Code(0x18)');
+            if (data.abort || wasHoming) softReset(false);
+            else resetAfterHold(Date.now() + 3000);
           }, 200);
         }
         status.comms.connectionStatus = 2;
