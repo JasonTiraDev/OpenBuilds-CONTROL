@@ -361,6 +361,14 @@
                   </ul>
                 </div>
 
+                <!-- Not in controlBtnGrp: that is hidden until a machine is connected, and checking a job works without one -->
+                <button id="jobCheckBtn" class="ribbon-button" onclick="openJobCheck()" title="See where the job will cut, before it cuts">
+                  <span class="icon">
+                    <i class="fas fa-clipboard-check"></i>
+                  </span>
+                  <span class="caption">Check<br>Job</span>
+                </button>
+
                 <span class="title">File</span>
               </div>
 
@@ -378,14 +386,6 @@
               </div>
 
               <div class="group" id="controlBtnGrp">
-
-
-                <button id="jobCheckBtn" class="ribbon-button" onclick="openJobCheck()" title="See where the job will cut, before it cuts">
-                  <span class="icon">
-                    <i class="fas fa-clipboard-check"></i>
-                  </span>
-                  <span class="caption">Check<br>Job</span>
-                </button>
 
                 <button id="runBtn" class="ribbon-button" onclick="runJobFile()" title="Run a Job">
                   <span class="icon">
