@@ -36,7 +36,7 @@ var jobCheckTemplate = `
     <div id="jobCheckHome"></div>
     <hr class="mt-1 mb-1">
     <div id="jobCheckXY"></div>
-    <button class="button mini outline" onclick="jobCheckOpenProbe()">Open Probe</button>
+    <button class="button mini outline" onclick="jobCheckOpenProbe()">Probe Prep</button>
     <button class="button mini outline jobCheckMove" onclick="jobCheckGoTo('zero')">Go above X0 Y0</button>
     <hr class="mt-1 mb-1">
     <div id="jobCheckZ"></div>
@@ -154,7 +154,7 @@ function openJobCheck() {
 
 function jobCheckOpenProbe() {
   $('#jobCheckBody').closest('.dialog').find('.dialog-actions .js-dialog-close').click();
-  openProbeDialog();
+  openProbePrep();
 }
 
 function jobCheckUpdate() {

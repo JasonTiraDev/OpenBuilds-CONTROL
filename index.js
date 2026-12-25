@@ -1317,7 +1317,7 @@ io.on("connection", function(socket) {
                 'type': 'success'
               }
               io.sockets.emit('data', output);
-            } else {
+            } else if (String(command).indexOf("G38.3") === -1) { // G38.3 is allowed to find nothing
               var output = {
                 'command': '[ PROBE ]',
                 'response': "Probe move ERROR - probe did not make contact within specified distance",
