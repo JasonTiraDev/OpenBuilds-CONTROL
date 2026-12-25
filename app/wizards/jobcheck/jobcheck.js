@@ -19,7 +19,7 @@ var jobCheckTemplate = `
     </small>
     <div id="jobCheckNotes" class="mt-2"></div>
     <hr class="mt-1 mb-1">
-    <b>5. Trace it in the air</b>
+    <b>7. Trace it in the air</b>
     <div class="text-small">The spindle is switched off first. Keep a hand near the stop button.</div>
     <select id="jobCheckHeight" class="input-small">
       <option value="top">As high as the machine goes (safest)</option>
@@ -45,6 +45,14 @@ var jobCheckTemplate = `
     <div id="jobCheckDepth"></div>
     <hr class="mt-1 mb-1">
     <div id="jobCheckFit"></div>
+    <hr class="mt-1 mb-1">
+    <b>5. Clamps and screws</b>
+    <button class="button mini outline" onclick="openJobGuardClamps()">Mark them</button>
+    <div id="jobGuardClampStatus"></div>
+    <hr class="mt-1 mb-1">
+    <b>6. Speed and depth</b>
+    <button class="button mini outline" onclick="openJobGuardBits()">Bit and material</button>
+    <div id="jobGuardCutStatus"></div>
   </div>
 </div>`;
 
@@ -232,7 +240,10 @@ function jobCheckUpdate() {
   if (result.probes) notes.push(jobCheckIcon() + 'The file runs a probe.');
   $('#jobCheckNotes').html(notes.join('<br>'));
 
-  // 5. Trace
+  // 5. and 6. Clamps, speed and depth
+  jobGuardUpdate(result, machine);
+
+  // 7. Trace
   if (!machine.homed) $('#jobCheckHeight').val('current');
   $('#jobCheckHeight option[value="top"], #jobCheckHeight option[value="job"]').prop('disabled', !machine.homed);
   var height = $('#jobCheckHeight').val();
@@ -286,6 +297,7 @@ function jobCheckDraw(result, machine) {
     return p.x + ',' + (-p.y)
   }).join(' ') + '" style="fill: #ce352c; fill-opacity: 0.35; stroke: #ce352c;" vector-effect="non-scaling-stroke"/>';
   svg += '<path d="M ' + (-mark) + ' 0 H ' + mark + ' M 0 ' + (-mark) + ' V ' + mark + '" style="stroke: #60a917; stroke-width: 3;" vector-effect="non-scaling-stroke"/>';
+  svg += jobGuardDraw(result, machine, mark);
   if (result.firstCut) svg += '<circle cx="' + result.firstCut.x + '" cy="' + (-result.firstCut.y) + '" r="' + mark * 0.6 + '" style="fill: #1ba1e2;"/>';
   if (machine.connected) {
     var x = machine.work.x,
@@ -317,6 +329,8 @@ function jobCheckMove(points) {
     }
   }
 
+  if (!jobGuardTraceClear(points, height, result, machine)) return;
+
   var feedXY = ' F' + Math.min(2500, parseFloat(grblParams.$110) || 1000, parseFloat(grblParams.$111) || 1000);
   var feedZ = ' F' + Math.min(800, parseFloat(grblParams.$112) || 500);
   var pulloff = parseFloat(grblParams.$27) || 1;
@@ -347,26 +361,8 @@ function jobCheckTrace(shape) {
   jobCheckMove(GcodeAnalysis.tracePoints(jobCheckAnalyse(), shape));
 }
 
-// Called before a job starts. Only asks something if the job is known to leave the travel of the machine
+// Called before anything that cuts starts: a job, the next part after a bit change, or a resumed job.
+// source = the text that will be sent, run = what starts it
 function jobCheckBeforeRun(source, run) {
-  var result = source === jobCheckSource() ? jobCheckAnalyse() : GcodeAnalysis.analyse(source);
-  var problems = jobCheckProblems(result, jobCheckMachine());
-  if (!problems || !problems.length) {
-    run();
-    return;
-  }
-  Metro.dialog.create({
-    title: "<i class='fas fa-exclamation-triangle fg-red'></i> This job does not fit",
-    content: '<div id="jobCheckWarning">Started from the zero that is set now, this job leaves the travel of the machine:<br><br>' + problems.map(jobCheckProblemText).join('<br>') + '<br><br>It would hit the end of the machine or stop half way.</div>',
-    clsDialog: 'dark',
-    actions: [{
-      caption: "Cancel",
-      cls: "js-dialog-close primary",
-      onclick: function() {}
-    }, {
-      caption: "Run anyway",
-      cls: "js-dialog-close alert",
-      onclick: run
-    }]
-  });
+  jobGuardBeforeRun(source, run);
 }

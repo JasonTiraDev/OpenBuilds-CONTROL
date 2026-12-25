@@ -160,6 +160,7 @@
   }
 
   var api = {
+    bitName: bitName,
     split: split,
     newZero: newZero
   };

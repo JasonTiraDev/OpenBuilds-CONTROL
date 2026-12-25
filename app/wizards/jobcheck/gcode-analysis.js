@@ -132,7 +132,7 @@
   }
 
   // Points that the path passes through, so that arcs that bulge past their end points are measured properly
-  function pathPoints(move) {
+  function pathPoints(move, steps) {
     var names = move.plane == 18 ? ['z', 'x', 'y'] : move.plane == 19 ? ['y', 'z', 'x'] : ['x', 'y', 'z'];
     var u = names[0],
       v = names[1],
@@ -170,7 +170,7 @@
     }
 
     var angles = [];
-    var steps = 24;
+    steps = steps || 24;
     for (var i = 1; i < steps; i++) angles.push(start + sweep * i / steps);
     // The exact extremes
     for (var q = -8; q <= 8; q++) {
@@ -480,6 +480,10 @@
   }
 
   var api = {
+    newState: newState,
+    words: words,
+    step: step,
+    pathPoints: pathPoints,
     stripComments: stripComments,
     step: step,
     pathPoints: pathPoints,
