@@ -82,6 +82,7 @@ function openSendToInterface() {
       }
     }]
   });
+  guideReady("#sendJobBody");
   var travel = sendJobTravel();
   $("#sendJobX").val(travel.x);
   $("#sendJobY").val(travel.y);

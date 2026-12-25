@@ -1,7 +1,11 @@
-/* The guide windows (Check my Job, Probe Prep, Bit Change and so on): large enough to read from beside the machine.
-   They use the class "guide" of their dialog. See also wizards/guide.js */
-.dialog.guide {
+/* The guide windows (Check my Job, Probe Prep, Bit Change and so on). They use the class "guide" of their dialog.
+   The text is large enough to read from beside the machine, unless the user picked the compact size: then <html> has
+   the class "guide-compact" and the sizes are those of the other windows. See also wizards/guide.js */
+html:not(.guide-compact) .dialog.guide {
   font-size: 1.125rem;
+}
+
+.dialog.guide {
   max-width: calc(100vw - 40px);
   max-height: calc(100vh - 20px);
 }
@@ -11,7 +15,7 @@
   flex: none;
 }
 
-.dialog.guide .dialog-title {
+html:not(.guide-compact) .dialog.guide .dialog-title {
   font-size: 1.5rem;
 }
 
@@ -27,24 +31,28 @@
   margin-top: 0;
 }
 
-.dialog.guide small, .dialog.guide .text-small, .dialog.guide .dialog-content small.dark {
+html:not(.guide-compact) .dialog.guide small,
+html:not(.guide-compact) .dialog.guide .text-small,
+html:not(.guide-compact) .dialog.guide .dialog-content small.dark {
   font-size: 1rem;
   line-height: 1.4;
 }
 
-.dialog.guide .button, .dialog.guide .button.mini, .dialog.guide .button.small {
+html:not(.guide-compact) .dialog.guide .button,
+html:not(.guide-compact) .dialog.guide .button.mini,
+html:not(.guide-compact) .dialog.guide .button.small {
   font-size: 1.0625rem;
   height: 42px;
   line-height: 40px;
   padding: 0 1rem;
 }
 
-.dialog.guide .dialog-content .button {
+html:not(.guide-compact) .dialog.guide .dialog-content .button {
   margin: 3px 2px 3px 0;
 }
 
 /* A long caption wraps instead of running out of its column */
-.dialog.guide .dialog-content .button {
+html:not(.guide-compact) .dialog.guide .dialog-content .button {
   height: auto;
   min-height: 42px;
   max-width: 100%;
@@ -60,19 +68,22 @@
   font-weight: bold;
 }
 
-.dialog.guide input:not([type=checkbox]):not([type=radio]):not([type=file]), .dialog.guide select {
+html:not(.guide-compact) .dialog.guide input:not([type=checkbox]):not([type=radio]):not([type=file]),
+html:not(.guide-compact) .dialog.guide select {
   font-size: 1.125rem;
   height: 42px;
   line-height: 40px;
 }
 
-.dialog.guide input[type=checkbox], .dialog.guide input[type=radio] {
+html:not(.guide-compact) .dialog.guide input[type=checkbox],
+html:not(.guide-compact) .dialog.guide input[type=radio] {
   width: 20px;
   height: 20px;
   vertical-align: -3px;
 }
 
-.dialog.guide .dialog-content input:not([type=checkbox]):not([type=radio]), .dialog.guide .dialog-content select {
+html:not(.guide-compact) .dialog.guide .dialog-content input:not([type=checkbox]):not([type=radio]),
+html:not(.guide-compact) .dialog.guide .dialog-content select {
   margin-top: 2px;
   margin-bottom: 2px;
 }
@@ -85,11 +96,13 @@
   padding-right: 34px;
 }
 
-.dialog.guide .remark, .dialog.guide .checkbox .caption {
+html:not(.guide-compact) .dialog.guide .remark,
+html:not(.guide-compact) .dialog.guide .checkbox .caption {
   font-size: 1rem;
 }
 
-.dialog.guide .input, .dialog.guide .input .prepend {
+html:not(.guide-compact) .dialog.guide .input,
+html:not(.guide-compact) .dialog.guide .input .prepend {
   height: auto;
   min-height: 42px;
 }
@@ -105,4 +118,14 @@
 .dialog.guide details summary {
   padding: 4px 0;
   cursor: pointer;
+}
+
+.dialog.guide .dialog-title {
+  display: flex;
+  align-items: center;
+}
+
+.dialog.guide .guideTextSize {
+  margin-left: auto;
+  flex: none;
 }

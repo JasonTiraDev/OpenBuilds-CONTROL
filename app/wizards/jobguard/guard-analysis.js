@@ -553,11 +553,31 @@
     }
   };
 
-  // Compact routers with a speed dial: RPM without load for 1, 2, 3... on the dial.
-  // Makita RT0700C and RT0701C, from the manual: https://www.manualslib.com/manual/769603/Makita-Rt0700c.html?page=5
-  var DIALS = {
+  // Routers with a speed dial: RPM without load for 1, 2, 3... on the dial. Only with figures from the maker
+  var ROUTERS = {
+    // community.carbide3d.com/t/carbide-compact-router-speeds/19491 ("official chart", posted by Carbide 3D)
+    carbide: {
+      name: 'Carbide 3D Compact Router',
+      rpm: [10000, 14000, 18000, 23000, 27000, 32000]
+    },
+    // Manual 2610052572: ocsmedia.boschtools.com/binary/manualsmedia/o200941v2_2610052572_0918_GKF125CE.pdf
+    boschgkf: {
+      name: 'Bosch Colt GKF125CE',
+      rpm: [16000, 18000, 20000, 22500, 27500, 35000]
+    },
+    // Manual: manuals.chudov.com/Bosch-Colt-Manual.pdf
+    boschpr: {
+      name: 'Bosch Colt PR20EVS',
+      rpm: [16000, 18000, 20000, 22500, 26500, 35000]
+    },
+    // Manual: www.bu.edu/eng/files/2022/09/1_4_-Router-Manual.pdf
+    dewalt: {
+      name: 'DeWalt DWP611',
+      rpm: [16000, 18200, 20400, 22600, 24800, 27000]
+    },
+    // Manual: www.manualslib.com/manual/769603/Makita-Rt0700c.html?page=5
     makita: {
-      name: 'Makita',
+      name: 'Makita RT0700C or RT0701C',
       rpm: [10000, 12000, 17000, 22000, 27000, 30000]
     }
   };
@@ -580,18 +600,23 @@
   }
 
   // result = one part of measureCuts(). bit also has flutes, and optional rpm (else the file's S is used) and
-  // cutLength. most = {xy, z}: fastest the machine goes. Returns [{kind, level, ...}], level = 'bad' or 'warn'
-  function judge(result, bit, material, most) {
+  // cutLength. most = {xy, z}: fastest the machine goes. router = one of ROUTERS, if it is known.
+  // Returns [{kind, level, ...}], level = 'bad' or 'warn'
+  function judge(result, bit, material, most, router) {
     var findings = [];
     var unknownSpeed = false;
     var worst = false;
     var main = false;
 
-    // A zero too few gives a wrong answer about the feed rate
-    if (bit.rpm && bit.rpm < 5000) findings.push({
+    // A zero too few gives a wrong answer about the feed rate. Without a known router only a very low RPM is odd
+    var lowest = router ? router.rpm[0] : 5000;
+    if (bit.rpm && bit.rpm < lowest) findings.push({
       kind: 'lowrpm',
       level: 'warn',
-      rpm: bit.rpm
+      rpm: bit.rpm,
+      router: router ? router.name : '',
+      lowest: lowest,
+      zero: !router || bit.rpm * 10 >= lowest && bit.rpm * 10 <= router.rpm[router.rpm.length - 1]
     });
     if (result.rapids) findings.push({
       kind: 'rapid',
@@ -730,7 +755,7 @@
 
   var api = {
     MATERIALS: MATERIALS,
-    DIALS: DIALS,
+    ROUTERS: ROUTERS,
     checkClamps: checkClamps,
     checkLeadIn: checkLeadIn,
     pathHits: pathHits,

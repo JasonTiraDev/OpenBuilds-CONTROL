@@ -28,6 +28,7 @@ function jobGuardSettings(change) {
     clearance: 10,
     bits: {},
     material: '',
+    router: '', // one of GuardAnalysis.ROUTERS, or 'other'. Nothing is assumed until it is chosen
     always: true
   }, settings);
 }
@@ -278,7 +279,7 @@ function jobGuardCuts(source, result, machine) {
     return {
       label: parts[i].label,
       bit: parts[i].bit,
-      findings: GuardAnalysis.judge(measured, parts[i].bit, settings.material, most)
+      findings: GuardAnalysis.judge(measured, parts[i].bit, settings.material, most, GuardAnalysis.ROUTERS[settings.router])
     };
   });
   if (jobGuard.only !== false) checked = [checked[jobGuard.only]];
@@ -303,11 +304,9 @@ function jobGuardCuts(source, result, machine) {
 
 // ---- In words ----
 
-// "17000 RPM (Makita dial 3)", or without the dial when the RPM was typed in
+// "17000 RPM (dial 3)", or without the dial when the RPM was typed in
 function jobGuardRpmText(bit) {
-  var dial = String(bit.dial || '').split(' ');
-  var router = GuardAnalysis.DIALS[dial[0]];
-  return bit.rpm + ' RPM' + (router ? ' (' + router.name + ' dial ' + dial[1] + ')' : '');
+  return bit.rpm + ' RPM' + (bit.dial ? ' (dial ' + bit.dial + ')' : '');
 }
 
 function jobGuardFindingText(finding) {
@@ -328,7 +327,8 @@ function jobGuardFindingText(finding) {
     case 'plunge':
       return 'It goes straight down at <b>' + jobGuardSpeed(finding.feed) + '</b>' + line + '. Start with ' + jobGuardSpeed(finding.limit) + ' or less.';
     case 'lowrpm':
-      return '<b>' + finding.rpm + ' RPM</b> is slower than most routers can go. Is a zero missing?';
+      return '<b>' + finding.rpm + ' RPM</b> is ' + (finding.router ? 'slower than the ' + finding.router + ' can go (' + finding.lowest + ' RPM).' : 'very slow for a router.') +
+        (finding.zero ? ' Is a zero missing?' : ' Check the speed.');
     case 'rpm':
       return 'The speed of the router is not in the file. Enter it to check the feed rate.';
     case 'oddfeed':
@@ -621,23 +621,14 @@ function openJobGuardBits() {
   var small = 'style="width: 110px; display: inline-block;"';
   var unitName = jobCheckInches() ? 'in' : 'mm';
 
-  // Where the RPM comes from: the file, the dial of a router, or typed in
-  function speeds(bit) {
-    var now = bit.dial || (bit.rpm ? 'typed' : '');
-    return option('', 'The speed in the file', now) + Object.keys(GuardAnalysis.DIALS).map(function(key) {
-      return GuardAnalysis.DIALS[key].rpm.map(function(rpm, i) {
-        return option(key + ' ' + (i + 1), GuardAnalysis.DIALS[key].name + ' dial ' + (i + 1) + ' (' + rpm + ' RPM)', now);
-      }).join('');
-    }).join('') + option('typed', 'Another speed, in RPM...', now);
-  }
-
-  function option(value, text, now) {
-    return '<option value="' + value + '"' + (value === now ? ' selected' : '') + '>' + text + '</option>';
-  }
+  var option = jobGuardOption;
   var html = '<div id="jobGuardBitBody"><b>Material</b><select id="jobGuardMaterial" class="input-small">' + option('', 'Choose...', settings.material) +
     Object.keys(GuardAnalysis.MATERIALS).map(function(key) {
       return option(key, GuardAnalysis.MATERIALS[key].name, settings.material);
-    }).join('') + '</select>';
+    }).join('') + '</select><b>Router</b><select id="jobGuardRouter" class="input-small">' + option('', 'Choose...', settings.router) +
+    Object.keys(GuardAnalysis.ROUTERS).map(function(key) {
+      return option(key, GuardAnalysis.ROUTERS[key].name, settings.router);
+    }).join('') + option('other', 'Another router, or a spindle', settings.router) + '</select>';
   if (bedZero) html += '<div>Stock thickness (' + unitName + '): <input id="jobGuardStock" type="number" min="0" step="any" ' + small + ' value="' + (jobGuardStock() ? jobGuardField(jobGuardStock()) : '') + '"></div>';
   parts.forEach(function(part, i) {
     var bit = part.bit;
@@ -647,7 +638,7 @@ function openJobGuardBits() {
       '<div>Diameter (' + unitName + '): <input class="jobGuardDiameter" type="number" min="0" step="any" ' + small + ' value="' + (bit.diameter ? jobGuardField(bit.diameter) : '') + '"> ' +
       'Cutting edges (flutes): <input class="jobGuardFlutes" type="number" min="1" max="8" step="1" ' + small + ' value="' + (bit.flutes || '') + '"> ' +
       '<span class="jobGuardAngleBox">Angle (degrees): <input class="jobGuardAngle" type="number" min="10" max="170" step="any" ' + small + ' value="' + (bit.angle || 90) + '"></span></div>' +
-      '<div>Router speed: <select class="jobGuardSpeed" style="width: 300px; display: inline-block;">' + speeds(bit) + '</select> ' +
+      '<div>Router speed: <select class="jobGuardSpeed" style="width: 300px; display: inline-block;">' + jobGuardSpeedOptions(bit, settings.router) + '</select> ' +
       '<span class="jobGuardRpmBox"><input class="jobGuardRpm" type="number" min="0" step="any" placeholder="18000" ' + small + ' value="' + (bit.rpm || '') + '"> RPM</span></div>' +
       '<div>Length of the cutting edge (' + unitName + '), if you know it: <input class="jobGuardCutLength" type="number" min="0" step="any" ' + small + ' value="' + (bit.cutLength ? jobGuardField(bit.cutLength) : '') + '"></div></div>';
   });
@@ -675,7 +666,8 @@ function openJobGuardBits() {
     }]
   });
   guideReady('#jobGuardBitBody');
-  $('#jobGuardBitBody').on('input change', 'input, select', jobGuardSaveBits);
+  $('#jobGuardRouter').on('change', jobGuardSaveRouter);
+  $('#jobGuardBitBody').on('input change', 'input, select:not(#jobGuardRouter)', jobGuardSaveBits);
   jobGuardBitUpdate();
   clearInterval(jobGuard.timer);
   jobGuard.timer = setInterval(function() {
@@ -684,9 +676,43 @@ function openJobGuardBits() {
   }, 500);
 }
 
+function jobGuardOption(value, text, now) {
+  return '<option value="' + value + '"' + (value === now ? ' selected' : '') + '>' + text + '</option>';
+}
+
+// Where the RPM comes from: the file, the dial of the chosen router, or typed in
+function jobGuardSpeedOptions(bit, routerKey) {
+  var now = bit.dial ? String(bit.dial) : bit.rpm ? 'typed' : '';
+  var router = GuardAnalysis.ROUTERS[routerKey];
+  return jobGuardOption('', 'The speed in the file', now) + (router ? router.rpm : []).map(function(rpm, i) {
+    return jobGuardOption(String(i + 1), 'Dial ' + (i + 1) + ' (' + rpm + ' RPM)', now);
+  }).join('') + jobGuardOption('typed', 'Type the RPM...', now);
+}
+
+// The numbers on the dial mean something else on another router, so all bits keep their RPM and lose the number
+function jobGuardSaveRouter() {
+  var router = $('#jobGuardRouter').val();
+  var bits = jobGuardSettings().bits;
+  Object.keys(bits).forEach(function(key) {
+    bits[key].dial = 0;
+  });
+  jobGuardSettings({
+    router: router,
+    bits: bits
+  });
+  var parts = jobGuardParts(jobCheckSource());
+  $('.jobGuardBit').each(function() {
+    var bit = parts[parseInt($(this).attr('data-index'))].bit;
+    $(this).find('.jobGuardSpeed').html(jobGuardSpeedOptions(bit, router));
+    $(this).find('.jobGuardRpm').val(bit.rpm || '');
+  });
+  jobGuardBitUpdate();
+}
+
 function jobGuardSaveBits() {
   var parts = jobGuardParts(jobCheckSource());
   var bits = jobGuardSettings().bits;
+  var router = GuardAnalysis.ROUTERS[jobGuardSettings().router];
   $('.jobGuardBit').each(function() {
     var box = $(this);
     var bit = {
@@ -694,14 +720,14 @@ function jobGuardSaveBits() {
       diameter: jobGuardMm(box.find('.jobGuardDiameter')) || 0,
       flutes: parseInt(box.find('.jobGuardFlutes').val()) || 0,
       rpm: 0,
-      dial: '',
+      dial: 0,
       cutLength: jobGuardMm(box.find('.jobGuardCutLength')) || 0
     };
     var speed = box.find('.jobGuardSpeed').val();
     if (speed == 'typed') bit.rpm = parseFloat(box.find('.jobGuardRpm').val()) || 0;
     else if (speed) {
-      bit.dial = speed;
-      bit.rpm = GuardAnalysis.DIALS[speed.split(' ')[0]].rpm[speed.split(' ')[1] - 1];
+      bit.dial = parseInt(speed);
+      bit.rpm = router.rpm[bit.dial - 1];
     }
     var angle = parseFloat(box.find('.jobGuardAngle').val());
     bit.angle = angle >= 10 && angle <= 170 ? angle : 90;
@@ -831,6 +857,7 @@ function jobGuardChecklist(source, run) {
       }
     }]
   });
+  guideReady('#jobGuardRunBody');
   $('#jobGuardQuiet').prop('checked', !settings.always).on('change', function() {
     jobGuardSettings({
       always: !this.checked

@@ -142,7 +142,16 @@ test('usual settings pass, and settings that stall or burn do not', () => {
 test('an RPM that is too low to be true is pointed out', () => {
   const r = measure('G21 G90\nM3 S18000\nG0 X0 Y0 Z5\nG1 Z-1 F300\nG1 X100 F1500');
   assert.equal(kinds(A.judge(r, { ...quarter, rpm: 2500 }, 'softwood', {}))[0], 'lowrpm:warn');
-  for (const rpm of A.DIALS.makita.rpm) assert.ok(!kinds(A.judge(r, { ...quarter, rpm }, 'softwood', {})).includes('lowrpm:warn'));
+  const low = (rpm, router) => A.judge(r, { ...quarter, rpm }, 'softwood', {}, router).find((f) => f.kind == 'lowrpm');
+  const { dewalt, makita } = A.ROUTERS;
+  assert.equal(low(12000), undefined); // no router chosen, so nothing is assumed about its lowest speed
+  assert.equal(low(12000, makita), undefined);
+  assert.equal(low(1800, dewalt).zero, true);
+  assert.deepEqual([low(12000, dewalt).lowest, low(12000, dewalt).zero], [16000, false]); // 120000 makes no sense either
+  for (const router of Object.values(A.ROUTERS)) {
+    assert.deepEqual(router.rpm, [...router.rpm].sort((a, b) => a - b));
+    for (const rpm of router.rpm) assert.equal(low(rpm, router), undefined);
+  }
 });
 
 test('unknown spindle speed and missing feed are reported', () => {
