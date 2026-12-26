@@ -95,6 +95,7 @@ function onDocKeyUp(event) {
     const shortcut = keyboardShortcuts[keyboardUpAction.name];
     const keyLower = event.key.toLowerCase();
     if (shortcut == keyNameFromDownEvent(event) || // relese the main key while all modifiers are active
+        keyLower == 'meta' || // a Mac doesn't report the release of other keys while Cmd is held
         (keyLower == 'alt' && shortcut.includes('alt+')) || // or release any of the modifiers
         (keyLower == 'control' && shortcut.includes('ctrl+')) ||
         (keyLower == 'shift' && shortcut.includes('shift+'))) {

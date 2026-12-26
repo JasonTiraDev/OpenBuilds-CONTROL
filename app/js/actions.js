@@ -582,12 +582,11 @@ function jogKeyDown(name) {
 }
 
 function jogKeyUp(name) {
-  if (laststatus && laststatus.comms.connectionStatus == 2) {
-    if (dlgContext.probe) {
-      $('#probe' + name).mouseup();
-    } else {
-      $('#' + name).mouseup();
-    }
+  // Always, because the machine may have left Idle since the key was pressed
+  if (dlgContext.probe) {
+    $('#probe' + name).mouseup();
+  } else {
+    $('#' + name).mouseup();
   }
 }
 

@@ -2,6 +2,7 @@
 
 var continuousJogMode = false;
 var continuousJogRunning = false;
+var continuousJogTimer = undefined;
 var safeToUpdateSliders = true;
 var jogRate = {x: 4000, y: 4000, z: 2000, a: 2000};
 var showMCS = false;
@@ -129,9 +130,29 @@ function toggleWCS() {
   updateDro(laststatus);
 }
 
+// Tells the server every 100 ms that the button is still held. The server stops the machine when that ends
+function startContinuousJog() {
+  continuousJogRunning = true;
+  clearInterval(continuousJogTimer);
+  socket.volatile.emit('jogHold');
+  continuousJogTimer = setInterval(() => { socket.volatile.emit('jogHold'); }, 100);
+}
+
 function cancelJog() {
+  clearInterval(continuousJogTimer);
   socket.emit('stop', 'jog');
   continuousJogRunning = false;
+}
+
+// The release of a button or key may never arrive once the window is in the background
+function cancelJogOutOfSight() {
+  if (typeof keyboardUpAction != "undefined" && keyboardUpAction) {
+    keyboardUpAction.keyup();
+    keyboardUpAction = undefined;
+  }
+  if (continuousJogRunning) {
+    cancelJog();
+  }
 }
 
 function onDroClick(axis) {
@@ -297,7 +318,7 @@ function onJogAxisMinus(event, axis, jogdist, pulloffOverride, ripple, continuou
 
       if (minPos < currentPos) {
         sendGcode("$J=G53 G90 G21 " + Axis + minPos.toFixed(2) + " F" + jogRate[axis]);
-        continuousJogRunning = true;
+        startContinuousJog();
         waitingForStatus = true;
         rippleEffect($(event.currentTarget), ripple);
       } else {
@@ -333,7 +354,7 @@ function onJogAxisPlus(event, axis, jogdist, pulloffOverride, ripple, continuous
 
       if (maxPos > currentPos) {
         sendGcode("$J=G53 G90 G21 " + Axis + maxPos.toFixed(2) + " F" + jogRate[axis]);
-        continuousJogRunning = true;
+        startContinuousJog();
         waitingForStatus = true;
         rippleEffect($(event.currentTarget), ripple);
       } else {
@@ -459,6 +480,9 @@ function jogDocReady() {
   $(document).mouseleave(function() {
     safeToUpdateSliders = true;
   });
+
+  $(window).on('blur pagehide', cancelJogOutOfSight);
+  $(document).on('visibilitychange contextmenu touchcancel', cancelJogOutOfSight);
 
   $('#dist01').on('click', () => { setJogDist(0); });
   $('#dist1').on('click', () => { setJogDist(1); });

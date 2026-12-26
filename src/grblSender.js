@@ -21,6 +21,11 @@ import {
 } from './core.js';
 
 import {
+  createJogGuard,
+  HOLD_TIMEOUT
+} from './jogGuard.js';
+
+import {
   jogWindowProgress
 } from './jogWindowAPI.js';
 
@@ -80,6 +85,18 @@ var analogJogPosition = undefined;
 var analogJogSettings = undefined;
 var analogJogDir = undefined;
 var analogJogWatchdog = undefined;
+var analogJogSilence = undefined; // stops an analog jog if the window sends nothing more, not even a stop
+var canceledCommands = {commands: [], time: 0}; // sent before a jog cancel, the "ok" may still come
+
+const jogGuard = createJogGuard({
+  stop: () => {
+    debug_log("Jog button no longer confirmed, stopping");
+    stop('jog');
+  },
+  cancel: () => { addQRealtime(String.fromCharCode(0x85)); },
+  isJogging: () => status.comms.connectionStatus > 0 && status.comms.runStatus == "Jog" && sentBuffer.length == 0 && gcodeQueue.length == 0 &&
+    analogJogState == 0 && mpgJogState == 0,
+});
 var analogJogDeadzone = {x: 0, y: 0};
 
 var mpgJogState = 0; // 0 - none, 1 - at least one command is posted, 2 - at least one command is accepted
@@ -92,6 +109,9 @@ const memoryStorage = multer.memoryStorage();
 function parseStatusReport(data) {
   const state = data.substring(1, data.search(/,|\||>/));
   status.comms.runStatus = state;
+  if (jogGuard.onState(state, sentBuffer.length > 0 || gcodeQueue.length > 0 || jobStatusInternal > 0 || analogJogState != 0 || mpgJogState != 0)) {
+    serverEmit('foreignMove', state);
+  }
   if (state == "Idle") {
     if (jobStatusInternal >= 3 && (new Date().getTime()) > jobStartTime + 100) {
       finalizeJob(true); // Idle after at least 100ms after the "ok" for the last line, declare the job as done
@@ -740,9 +760,13 @@ function onParserData(data) {
     }
   } else {
     if (!data.startsWith("<") && !internalJog) {
+      let canceled = "";
+      if (data.startsWith("ok") && Date.now() - canceledCommands.time < 1000) {
+        canceled = canceledCommands.commands.shift() || "";
+      }
       serverEmitOutput({
-        command: "",
-        response: data,
+        command: canceled,
+        response: canceled ? data + " (canceled)" : data,
         type: 'info'
       });
     }
@@ -860,6 +884,7 @@ async function connectController(data) {
 
 function machineSendRealtime(gcode) {
   debug_log("SENDING: " + gcode)
+  if (gcode != "?") jogGuard.sent(gcode);
   if (port.isOpen) {
     // realtime commands doesn't count toward the queue, does not generate OK
     port.write(gcode);
@@ -870,6 +895,7 @@ function machineSendRealtime(gcode) {
 
 function machineSend(gcode) {
   debug_log("SENDING: " + gcode)
+  jogGuard.sent(gcode);
   if (port.isOpen) {
     if (gcode.match(/T([\d.]+)/i)) {
       const tool = parseFloat(RegExp.$1);
@@ -1201,6 +1227,8 @@ function stop(data, callback) {
 
     case 'jog':
       addQRealtime(String.fromCharCode(0x85)); // cancel jog
+      canceledCommands = {commands: sentBuffer.slice(), time: Date.now()};
+      jogGuard.canceled();
       break;
   }
 
@@ -1348,6 +1376,7 @@ data.setting = {
 */
 
 function onAnalogJog(data) {
+  clearTimeout(analogJogSilence);
   if (data.stop) {
     if (analogJogState == 1) {
       analogJogType = "";
@@ -1381,6 +1410,10 @@ function onAnalogJog(data) {
           sendAnalogJogCommand();
         }
       }
+    }
+    if (analogJogState == 1) {
+      // The window sends the stick position continuously, so silence means that it is stuck or gone
+      analogJogSilence = setTimeout(() => { onAnalogJog({stop: true}); }, HOLD_TIMEOUT);
     }
   }
 }
@@ -1584,6 +1617,8 @@ function onConnection(socket) {
 
   socket.on('analogJog', onAnalogJog);
   socket.on('mpgJog', onMpgJog);
+  socket.on('jogHold', () => { if (status.comms.connectionStatus > 0) jogGuard.hold(socket.id); });
+  socket.on('disconnect', () => { jogGuard.lost(socket.id); });
 }
 
 function onDocReady(result) {
@@ -1604,6 +1639,10 @@ function onPortOpen(_port, data) {
 }
 
 function onPortClose() {
+  jogGuard.reset();
+  clearTimeout(analogJogSilence);
+  analogJogState = 0;
+  mpgJogState = 0;
   clearInterval(queueCounterLoop);
   clearInterval(grblStatusLoop);
   jogWindowProgress(0);

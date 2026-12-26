@@ -321,6 +321,15 @@ function onQueueCount(data) {
   $('#gcodesent').html("Job Queue: " + data[0]);
 }
 
+function onForeignMove() {
+  const text = "The machine started to move, but Guided CNC didn't send that move. Check what else is connected to it, " +
+    "such as an OpenBuilds Interface, a pendant or a web page. If it keeps moving, switch the machine off.";
+  printLogModern('', "warning", text, "fg-red");
+  if (!isJogWidget) {
+    Metro.toast.create(text, null, 10000, "bg-darkRed fg-white");
+  }
+}
+
 function toastErrorAlarm(data) {
   const icon = ''
   const source = "ALARM"
@@ -712,6 +721,8 @@ function initSocket() {
   socket.on('toastErrorAlarm', toastErrorAlarm);
 
   socket.on('toastError', toastError);
+
+  socket.on('foreignMove', onForeignMove);
 
   socket.on('errorsCleared', errorsCleared);
 
