@@ -97,7 +97,7 @@ function jobCheckMachine() {
   machine.idle = laststatus.comms.connectionStatus < 3 && laststatus.comms.runStatus == 'Idle';
   machine.homed = laststatus.machine.modals.homedRecently == true && parseInt(grblParams.$22) > 0 &&
     laststatus.comms.connectionStatus != 5 && laststatus.comms.runStatus != 'Home';
-  if (parseFloat(grblParams.$130) > 0 && parseFloat(grblParams.$131) > 0 && parseFloat(grblParams.$132) > 0) {
+  if (!settingsCheckMissing().length && parseFloat(grblParams.$130) > 0 && parseFloat(grblParams.$131) > 0 && parseFloat(grblParams.$132) > 0) {
     var limits = computeMachineLimits(0);
     machine.envelope = {
       min: {
@@ -234,7 +234,7 @@ function jobCheckUpdate() {
   var fit;
   if (problems === false) {
     var why = 'Home the machine to check this.';
-    if (machine.homed && !machine.envelope) why = 'The machine travel ($130, $131, $132) is not known.';
+    if (machine.homed && !machine.envelope) why = settingsCheckProblem();
     else if (machine.homed) why = 'This job sets or picks its own zero point, so it cannot be compared with the zero that is set now.';
     fit = jobCheckIcon() + '<b>4. Does it fit the machine?</b><br>' + why;
   } else if (problems.length) {

@@ -94,6 +94,7 @@ function populateRestoreMenu() {
 }
 
 function autoBackup(note) {
+  if (settingsCheckMissing().length) return; // a backup with holes is worse than none
   const timestamp = new Date().toISOString(); // Generate current timestamp
   const currentParams = {
     machinetype: laststatus.machine.name,
@@ -163,6 +164,15 @@ function restoreAutoBackup(index) {
 
 
 function backupGrblSettings() {
+  if (settingsCheckMissing().length) {
+    Metro.dialog.create({
+      title: "No Backup Made",
+      content: "<div>" + settingsCheckProblem() + " Make the backup when the list is complete.</div>",
+      clsDialog: 'dark',
+      actions: [{ caption: "OK", cls: "js-dialog-close success" }]
+    });
+    return;
+  }
   autoBackup("Manual Backup");
 
   const EOL = laststatus.driver.platform == "win32" ? "\r\n" : "\n";
@@ -249,7 +259,7 @@ function grblSaveSettings() {
       if (counter === toSaveCommands.length) {
         // Finished running
         clearInterval(sendInterval);
-        grblParams = {};
+        // grblParams stays as it is: each "ok" puts the new value in, and other tools need the rest until the refresh
         toSaveCommands = [];
         setTimeout(askToResetOnGrblSettingsChange, 1000); // Just to show settings was written
       }

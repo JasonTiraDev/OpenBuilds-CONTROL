@@ -436,7 +436,8 @@ function resumeJobUpdate() {
     if (!machine.connected) problem = 'Connect the machine first.';
     else if (!resumeJob.what) problem = 'Choose what happened in step 2.';
     else if (lost && !resumeJob.homed) problem = 'Home the machine.';
-    else if (!machine.homed || !machine.envelope) problem = 'Home the machine.';
+    else if (!machine.homed) problem = 'Home the machine.';
+    else if (!machine.envelope) problem = settingsCheckProblem();
   }
 
   // Compare the zero with the one that the job had

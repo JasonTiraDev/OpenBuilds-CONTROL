@@ -139,7 +139,7 @@ function squareCheckPulloff() {
 function squareCheckProblem(machine) {
   if (!machine.connected) return 'Connect the machine first.';
   if (!machine.homed) return 'Home the machine first.';
-  if (!machine.envelope) return 'The machine travel ($130, $131, $132) is not known.';
+  if (!machine.envelope) return settingsCheckProblem();
   if (parseInt(grblParams.$1) != 255) return 'The motors let go when the machine stands still. Set "Step idle delay" ($1) to 255 in the Grbl settings, so that they hold.';
   if (!squareCheck.points.length) return 'Enter the distance from the ends of the travel. There has to be room for a rectangle of at least ' + jobCheckLength(200) + ' in between.';
   if (!$('#squareCheckOff').prop('checked')) return 'Switch the router or spindle off (not the machine), and tick the box.';

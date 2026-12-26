@@ -189,7 +189,8 @@ function checkHoleUpdate() {
   var problem = checkHole.problem;
   if (!problem) {
     if (!machine.connected) problem = 'Connect the machine first.';
-    else if (!machine.homed || !machine.envelope) problem = 'Home the machine first.';
+    else if (!machine.homed) problem = 'Home the machine first.';
+    else if (!machine.envelope) problem = settingsCheckProblem();
     else if (GcodeAnalysis.checkTravel({
         min: {
           x: places.left.x,
@@ -372,7 +373,7 @@ function checkHoleTestUpdate() {
   var machine = jobCheckMachine();
   var data = checkHole.data;
   var hole = data.holes[checkHole.index];
-  var problem = !machine.connected ? 'Connect the machine first.' : !machine.homed || !machine.envelope ? 'Home the machine first.' : false;
+  var problem = !machine.connected ? 'Connect the machine first.' : !machine.homed ? 'Home the machine first.' : !machine.envelope ? settingsCheckProblem() : false;
   $('#checkHoleTest').toggle(!!hole);
   $('.checkHoleMove').prop('disabled', !!problem || !machine.idle);
   $('#checkHoleStatus').html(problem ? jobCheckIcon('bad') + problem : '');

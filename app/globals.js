@@ -19,6 +19,7 @@ const BitPlan = {};
 const GuardAnalysis = {};
 const BedPlan = {};
 const SquarePlan = {};
+const SettingsCheck = {};
 const ResumePlan = {};
 const HolePlan = {};
 

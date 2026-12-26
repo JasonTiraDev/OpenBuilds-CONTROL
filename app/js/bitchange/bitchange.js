@@ -360,7 +360,7 @@ function bitChangeUpdate() {
 
   if (!machine.connected) problem = 'Connect the machine first.';
   else if (!machine.homed) problem = bitChange.parts ? 'The machine lost its position. Cancel the job, home the machine, and set the zero again.' : 'Home the machine first.';
-  else if (!machine.envelope) problem = 'The machine travel ($130, $131, $132) is not known.';
+  else if (!machine.envelope) problem = settingsCheckProblem();
 
   $('.bitChangeStep').each(function() {
     $(this).toggle($(this).data('step') == (probing ? 'probe' : step));

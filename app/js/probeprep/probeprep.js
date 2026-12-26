@@ -215,7 +215,7 @@ function probePrepUpdate() {
   var problem = false;
   if (!machine.connected) problem = 'Connect the machine first.';
   else if (!machine.homed) problem = 'Home the machine first, or a saved corner means nothing.';
-  else if (!machine.envelope) problem = 'The machine travel ($130, $131, $132) is not known.';
+  else if (!machine.envelope) problem = settingsCheckProblem();
   else problem = ProbePlan.checkInputs(options);
   if (!problem && !shift) problem = 'Enter the size of the stock.';
   if (!problem && GcodeAnalysis.checkTravel(ProbePlan.area(probePosition(machine), options.xy), {

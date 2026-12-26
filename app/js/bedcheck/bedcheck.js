@@ -150,7 +150,7 @@ function bedCheckProblem(machine) {
   var options = bedCheckOptions();
   if (!machine.connected) return 'Connect the machine first.';
   if (!machine.homed) return 'Home the machine first.';
-  if (!machine.envelope) return 'The machine travel ($130, $131, $132) is not known.';
+  if (!machine.envelope) return settingsCheckProblem();
   if (parseInt(grblParams.$1) != 255) return 'The motors let go when the machine stands still. Set "Step idle delay" ($1) to 255 in the Grbl settings, so that they hold.';
   if (bedCheck.mode == 'tram') {
     if (!$('#bedCheckUnplugged').prop('checked')) return 'Unplug the router or spindle (not the machine), and tick the box.';

@@ -84,7 +84,7 @@ function slipCheckUpdate() {
   var problem = false;
   if (!machine.connected) problem = 'Connect the machine first.';
   else if (!machine.homed) problem = 'The machine is not homed, so there is nothing to compare with. Home it: that also corrects any slip.';
-  else if (!machine.envelope) problem = 'The machine travel ($130, $131, $132) is not known.';
+  else if (!machine.envelope) problem = settingsCheckProblem();
   var names = Object.keys(slipCheck.results);
   $('#slipCheckResults').html(names.map(function(axis) {
     var off = slipCheck.results[axis];

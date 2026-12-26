@@ -105,6 +105,14 @@ echo // NOTE: guide.js >> all.js
 copy /b all.js + js\guide\guide.js
 
 echo // >> all.js
+echo // NOTE: settings-check.js >> all.js
+copy /b all.js + js\settingscheck\settings-check.js
+
+echo // >> all.js
+echo // NOTE: settingscheck.js >> all.js
+copy /b all.js + js\settingscheck\settingscheck.js
+
+echo // >> all.js
 echo // NOTE: gcode-analysis.js >> all.js
 copy /b all.js + js\jobcheck\gcode-analysis.js
 
