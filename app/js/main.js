@@ -229,9 +229,23 @@ function runJobFile() {
   $('#runBtn').attr('disabled', true);
   finishProcessingGcode(gcode)
     .then(jobNeedsHoming)
-    .then(jobExceedsLimits)
-    .then(runJobFileInternal)
+    .then((gcode) => jobCheckProblems(jobCheckAnalyse(), jobCheckMachine()) === false ? jobExceedsLimits(gcode) : gcode) // else the checklist shows it
+    .then((gcode) => {
+      jobStarting = false; // the checklist can be cancelled
+      jobCheckBeforeRun(gcode, () => {
+        jobTrackStart(gcode);
+        bitChangeRunJob(gcode, sendJobFile);
+      });
+    })
     .catch(() => jobStarting = false);
+}
+
+// part: the whole job, or one part of it if the job uses more than one bit
+function sendJobFile(part) {
+  jobStarting = true;
+  $('#runBtn').attr('disabled', true);
+  jobTrackSending(part);
+  runJobFileInternal(part, part != jobCheckSource());
 }
 
 function finishProcessingGcode(gcode) {
@@ -447,13 +461,16 @@ function jobExceedsLimits(gcode) {
   });
 }
 
-function runJobFileInternal(gcode) {
+function runJobFileInternal(gcode, isPart) {
   const formData = new FormData();
   const blob = new Blob([gcode], {
     type: 'text/plain'
   });
 
   const fileOfBlob = new File([blob], 'upload.gcode');
+  if (isPart) {
+    formData.append("part", "true"); // must be before the file, so that it is available when the file arrives
+  }
   formData.append("file", fileOfBlob);
   const xhr = new XMLHttpRequest();
 

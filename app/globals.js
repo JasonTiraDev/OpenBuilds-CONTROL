@@ -14,6 +14,13 @@ const ace = {};
 const IconPicker = {};
 const tippy = {};
 const GcodeAnalysis = {};
+const ProbePlan = {};
+const BitPlan = {};
+const GuardAnalysis = {};
+const BedPlan = {};
+const SquarePlan = {};
+const ResumePlan = {};
+const HolePlan = {};
 
 // Dummy reference to functions that are used by html
 // eslint-disable-next-line no-unused-vars
@@ -22,6 +29,61 @@ const usedFunctions = {
   updateSettingsState,
   showAppSettings,
   openJobCheck,
+  openJobGuardClamps,
+  openJobGuardBits,
+  jobGuardAdd,
+  jobGuardRemove,
+  jobGuardTurn,
+  jobGuardHere,
+  jobGuardDrillHoles,
+  jobCheckTrace,
+  jobCheckGoTo,
+  jobCheckOpenProbe,
+  openProbePrep,
+  probePrepStart,
+  probePrepJog,
+  probePrepGo,
+  probePrepForget,
+  probePrepCheckJob,
+  openBitChange,
+  bitChangeBegin,
+  bitChangeGo,
+  bitChangeJog,
+  bitChangePark,
+  bitChangeSavePark,
+  bitChangeGoSpot,
+  bitChangeProbe,
+  bitChangeContinue,
+  openBedCheck,
+  bedCheckGoTo,
+  bedCheckJog,
+  bedCheckStart,
+  bedCheckStop,
+  openSquareCheck,
+  squareCheckGoTo,
+  squareCheckJog,
+  squareCheckMark,
+  squareCheckStop,
+  openResumeJob,
+  resumeJobHome,
+  resumeJobSlip,
+  resumeJobProbe,
+  resumeJobHoles,
+  resumeJobPutBack,
+  resumeJobGo,
+  resumeJobRun,
+  openSlipCheck,
+  slipCheckRun,
+  slipCheckStop,
+  openCheckHoles,
+  checkHoleGo,
+  checkHoleDrill,
+  checkHoleStop,
+  checkHoleGoTest,
+  checkHoleJog,
+  checkHoleFits,
+  checkHoleSkip,
+  checkHoleCorrect,
   resetWarnings,
   showKbdWarning,
   showGamepadWarning,

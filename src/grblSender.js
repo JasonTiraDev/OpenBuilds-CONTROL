@@ -942,7 +942,7 @@ function runJob(object, callback) {
 
   jobIsJob = object.isJob;
   jobStartTime = new Date().getTime();
-  if (object.isJob) {
+  if (object.isJob && !object.isPart) { // a part of a job does not replace the file that is open
     setCurrentGcode(data);
   }
 
@@ -1645,7 +1645,7 @@ function runJobRequest(req, res) {
     if (err) {
       return res.send(err);
     }
-    runJob({data: req.file.buffer.toString(), isJob: true});
+    runJob({data: req.file.buffer.toString(), isJob: true, isPart: req.body.part == 'true'});
     res.send(`Running ` + req.file.path);
   });
 }

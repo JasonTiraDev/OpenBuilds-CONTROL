@@ -301,7 +301,16 @@
                   <ul class="ribbon-dropdown grblmode" data-role="dropdown" data-duration="100">
                     <li onclick="populateSurfaceToolForm();"><a href="#"><i class="fas fa-exchange-alt"></i> Surfacing / Flattening Wizard</a></li>
                     <li onclick="toggleHeightmapTools()" id="toggleHeightmapTools"><a href="#"><i class="mif-chart-bars"></i> Heightmap Tools</a></li>
-                    <li onclick="recoverCrashedJob();"><a href="#"><i class="fas fa-fw fa-route"></i> Recover stopped/crashed job </a></li>
+                    <li class="divider fg-gray"></li>
+                    <li onclick="openProbePrep();"><a href="#"><i class="fas fa-podcast fa-rotate-180 fa-fw"></i> Probe Prep: guided X, Y and Z zero</a></li>
+                    <li onclick="openBitChange();"><a href="#"><i class="fas fa-exchange-alt fa-fw"></i> Bit Change: new bit, same zero</a></li>
+                    <li onclick="openCheckHoles();"><a href="#"><i class="fas fa-dot-circle fa-fw"></i> Check holes: see later if anything moved</a></li>
+                    <li onclick="openSlipCheck();"><a href="#"><i class="fas fa-ruler-horizontal fa-fw"></i> Did it slip? Check for lost steps</a></li>
+                    <li onclick="openResumeJob();"><a href="#"><i class="fas fa-route fa-fw"></i> Resume Job: after a stop, crash or slip</a></li>
+                    <li class="divider fg-gray"></li>
+                    <li onclick="openBedCheck('level');"><a href="#"><i class="fas fa-ruler-horizontal fa-fw"></i> Is the bed level? (probe plate)</a></li>
+                    <li onclick="openBedCheck('tram');"><a href="#"><i class="fas fa-ruler-combined fa-fw"></i> Is the spindle square? (tram)</a></li>
+                    <li onclick="openSquareCheck();"><a href="#"><i class="fas fa-vector-square fa-fw"></i> Is the gantry square? (caliper or tape measure)</a></li>
                     <li class="divider fg-gray"></li>
                     <li class="disabled grblCalibrationMenu" onclick="xstepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-h fa-fw"></i> Calibrate X-Axes Steps/mm</a></li>
                     <li class="disabled grblCalibrationMenu" onclick="ystepscalibrate();"><a href="#"><i class="fas fa-arrows-alt-v fa-fw"></i> Calibrate Y-Axes Steps/mm</a></li>
@@ -1901,8 +1910,20 @@
 
   <script type="text/javascript" src="./js/probe/probe.js"></script>
 
+  <script type="text/javascript" src="./js/guide/guide.js"></script>
   <script type="text/javascript" src="./js/jobcheck/gcode-analysis.js"></script>
   <script type="text/javascript" src="./js/jobcheck/jobcheck.js"></script>
+  <script type="text/javascript" src="./js/probeprep/probe-plan.js"></script>
+  <script type="text/javascript" src="./js/probeprep/probe-runner.js"></script>
+  <script type="text/javascript" src="./js/probeprep/probeprep.js"></script>
+  <script type="text/javascript" src="./js/bitchange/bit-plan.js"></script>
+  <script type="text/javascript" src="./js/bitchange/bitchange.js"></script>
+  <script type="text/javascript" src="./js/bedcheck/bed-plan.js"></script>
+  <script type="text/javascript" src="./js/bedcheck/bedcheck.js"></script>
+  <script type="text/javascript" src="./js/squarecheck/square-plan.js"></script>
+  <script type="text/javascript" src="./js/squarecheck/squarecheck.js"></script>
+  <script type="text/javascript" src="./js/jobguard/guard-analysis.js"></script>
+  <script type="text/javascript" src="./js/jobguard/jobguard.js"></script>
 
   <script type="text/javascript" src="./js/surfacing/surfacing.js"></script>
   <script type="text/javascript" src="./js/heightmap/heightmap.js"></script>
@@ -1910,6 +1931,11 @@
   <script type="text/javascript" src="./js/jobstats/jobstats.js"></script>
 
   <script type="text/javascript" src="./js/resume/resume.js"></script>
+  <script type="text/javascript" src="./js/resume/resume-plan.js"></script>
+  <script type="text/javascript" src="./js/resume/resumejob.js"></script>
+  <script type="text/javascript" src="./js/resume/slipcheck.js"></script>
+  <script type="text/javascript" src="./js/resume/hole-plan.js"></script>
+  <script type="text/javascript" src="./js/resume/checkhole.js"></script>
 
   <script type="text/javascript" src="./js/toolchange.js"></script>
 

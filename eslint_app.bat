@@ -101,12 +101,80 @@ echo // NOTE: calibration\calibrate-z.js >> all.js
 copy /b all.js + js\calibration\calibrate-z.js
 
 echo // >> all.js
+echo // NOTE: guide.js >> all.js
+copy /b all.js + js\guide\guide.js
+
+echo // >> all.js
 echo // NOTE: gcode-analysis.js >> all.js
 copy /b all.js + js\jobcheck\gcode-analysis.js
 
 echo // >> all.js
 echo // NOTE: jobcheck.js >> all.js
 copy /b all.js + js\jobcheck\jobcheck.js
+
+echo // >> all.js
+echo // NOTE: probe-plan.js >> all.js
+copy /b all.js + js\probeprep\probe-plan.js
+
+echo // >> all.js
+echo // NOTE: probe-runner.js >> all.js
+copy /b all.js + js\probeprep\probe-runner.js
+
+echo // >> all.js
+echo // NOTE: probeprep.js >> all.js
+copy /b all.js + js\probeprep\probeprep.js
+
+echo // >> all.js
+echo // NOTE: bit-plan.js >> all.js
+copy /b all.js + js\bitchange\bit-plan.js
+
+echo // >> all.js
+echo // NOTE: bitchange.js >> all.js
+copy /b all.js + js\bitchange\bitchange.js
+
+echo // >> all.js
+echo // NOTE: bed-plan.js >> all.js
+copy /b all.js + js\bedcheck\bed-plan.js
+
+echo // >> all.js
+echo // NOTE: bedcheck.js >> all.js
+copy /b all.js + js\bedcheck\bedcheck.js
+
+echo // >> all.js
+echo // NOTE: square-plan.js >> all.js
+copy /b all.js + js\squarecheck\square-plan.js
+
+echo // >> all.js
+echo // NOTE: squarecheck.js >> all.js
+copy /b all.js + js\squarecheck\squarecheck.js
+
+echo // >> all.js
+echo // NOTE: guard-analysis.js >> all.js
+copy /b all.js + js\jobguard\guard-analysis.js
+
+echo // >> all.js
+echo // NOTE: jobguard.js >> all.js
+copy /b all.js + js\jobguard\jobguard.js
+
+echo // >> all.js
+echo // NOTE: resume-plan.js >> all.js
+copy /b all.js + js\resume\resume-plan.js
+
+echo // >> all.js
+echo // NOTE: resumejob.js >> all.js
+copy /b all.js + js\resume\resumejob.js
+
+echo // >> all.js
+echo // NOTE: slipcheck.js >> all.js
+copy /b all.js + js\resume\slipcheck.js
+
+echo // >> all.js
+echo // NOTE: hole-plan.js >> all.js
+copy /b all.js + js\resume\hole-plan.js
+
+echo // >> all.js
+echo // NOTE: checkhole.js >> all.js
+copy /b all.js + js\resume\checkhole.js
 
 echo // >> all.js
 echo // NOTE: calibration\calibrate-servo.js >> all.js

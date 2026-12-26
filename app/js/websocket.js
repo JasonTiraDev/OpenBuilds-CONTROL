@@ -303,8 +303,9 @@ function onQueueCount(data) {
   let donepercent = total > 0 ? (done * 100) / total : 0;
 
   if (!isJogWidget && data[3] != undefined && laststatus && laststatus.comms.connectionStatus == 3) {
-    syncEditorLine(data[3] + 1);
-    setSettingNumber('gcodeLineNumber', data[3] + 1); //recovery line number
+    const line = jobTrackLine(data[3] + 1); // a job with more than one bit is sent in parts
+    syncEditorLine(line);
+    setSettingNumber('gcodeLineNumber', line); //recovery line number
   }
 
   if (isJob && !isJogWidget && gcodeObject?.userData?.pointCount > 2 && lastJobStartTime) {

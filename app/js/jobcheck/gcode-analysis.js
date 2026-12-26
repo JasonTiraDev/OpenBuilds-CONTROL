@@ -460,13 +460,9 @@
     }
   }
 
-  // How many commands CONTROL counts for one line of a file. It skips empty and comment-only lines while it streams,
-  // and asks for the modes ($G) after some others
+  // How many commands one line of a file sends to the controller: empty and comment-only lines are skipped
   function sentCount(line) {
-    var tosend = line.replace('%', '').split(';')[0].trim();
-    if (!tosend.length) return 0;
-    var asks = /G5[4-9]|G1[789]|G9[0134]|G2[01]|G40|G43.1|G49|M[0-5]|M30|M[789]/.test(tosend.toUpperCase());
-    return 1 + (asks ? 1 : 0) + (/T[\d.]+/i.test(tosend) ? 1 : 0);
+    return stripComments(line).trim().length ? 1 : 0;
   }
 
   // So "250 sent" is not line 250 of the file

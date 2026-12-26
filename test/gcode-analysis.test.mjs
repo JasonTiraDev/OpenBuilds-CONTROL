@@ -1,11 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import fs from 'node:fs';
+import load from './lib/load.mjs';
 
-// The app loads this file as a plain script, so do the same here
-const window = {};
-new Function('window', fs.readFileSync(new URL('../app/js/jobcheck/gcode-analysis.js', import.meta.url), 'utf8'))(window);
-const G = window.GcodeAnalysis;
+const G = load('jobcheck/gcode-analysis.js').GcodeAnalysis;
 
 const near = (a, b, t = 0.02) => assert.ok(Math.abs(a - b) <= t, `${a} is not ${b}`);
 const LEAD1515 = { $22: '1', $23: '3', $130: '1180', $131: '1270', $132: '90' };
@@ -119,9 +116,8 @@ test('recovering refuses what it cannot do safely', () => {
 });
 
 test('sent lines are mapped to file lines', () => {
-  // CONTROL sends $G after a mode like G21, and counts that too
-  assert.equal(G.sentToLine(['; a', '', 'G21', '; b', 'G0 X1'], 2), 3);
-  assert.equal(G.sentToLine(['; a', '', 'G21', '; b', 'G0 X1'], 3), 5);
+  assert.equal(G.sentToLine(['; a', '', 'G21', '(b)', 'G0 X1'], 1), 3);
+  assert.equal(G.sentToLine(['; a', '', 'G21', '(b)', 'G0 X1'], 2), 5);
 });
 
 test('traces around the cut and back to the start', () => {

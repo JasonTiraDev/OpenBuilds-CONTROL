@@ -466,7 +466,14 @@ function jogDocReady() {
   $('#dist100').on('click', () => { setJogDist(3); });
 
   $('#gotozeroWPos').on('click', function() {
-    sendGcode("$J=G90 G21 Z5 F" + jogRate.z);
+    // All the way up first, because Z5 can be lower than a clamp. That needs a homed machine: without it, only up to Z5,
+    // and never down before it is there
+    const machine = jobCheckMachine();
+    if (machine.homed && machine.envelope) {
+      sendGcode("$J=G53 G90 G21 Z" + probeTop(machine).toFixed(3) + " F" + jogRate.z);
+    } else if (!(machine.work?.z > 5)) {
+      sendGcode("$J=G90 G21 Z5 F" + jogRate.z);
+    }
     sendGcode("$J=G90 G21 X0 Y0 F" + jogRate.x);
     sendGcode("$J=G90 G21 Z0 F" + jogRate.z);
   });
