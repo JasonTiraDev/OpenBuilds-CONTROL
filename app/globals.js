@@ -58,6 +58,8 @@ const usedFunctions = {
   openBedCheck,
   bedCheckGoTo,
   bedCheckJog,
+  bedCheckHere,
+  bedCheckSkip,
   bedCheckStart,
   bedCheckStop,
   openSquareCheck,

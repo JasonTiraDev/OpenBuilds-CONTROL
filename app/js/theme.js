@@ -74,21 +74,30 @@ const ThemeData = {
     }
   },
   currentThemeId: "light",
+  choice: "system", // what the user picked: a theme, or "system" to follow the computer
+  SYSTEM: {
+    DESCRIPTION: 'Same as the Computer',
+    ICON: 'desktop',
+  },
+  systemDark: window.matchMedia('(prefers-color-scheme: dark)'),
 
   init: function init() {
-    let themeId = localStorage.getItem('themeId');
-    if (themeId && ThemeData.THEMES[themeId]) {
-      ThemeData.currentThemeId = themeId;
-      for (let key in ThemeData.THEMES) {
-        $('body').removeClass('theme_' + key);
-      };
-      $('body').addClass('theme_' + themeId);
-    } else {
-      localStorage.setItem('themeId', ThemeData.currentThemeId);
-    }
+    // Not the older "themeId": that was filled in with "light" when nobody had picked anything
+    const choice = localStorage.getItem('themeChoice');
+    ThemeData.choice = ThemeData.THEMES[choice] ? choice : "system";
+    const themeId = ThemeData.resolve(ThemeData.choice);
+    ThemeData.currentThemeId = themeId;
+    for (let key in ThemeData.THEMES) {
+      $('body').removeClass('theme_' + key);
+    };
+    $('body').addClass('theme_' + themeId);
 
     $('.theme_btn').removeClass('checked');
-    $('.theme_btn_' + themeId).addClass('checked');
+    $('.theme_btn_' + ThemeData.choice).addClass('checked');
+  },
+
+  resolve: function resolve(choice) {
+    return choice == "system" ? (ThemeData.systemDark.matches ? "dark" : "light") : choice;
   },
 
   getColor: function getColor(key) {
@@ -99,15 +108,21 @@ const ThemeData = {
     return ThemeData.currentThemeId;
   },
 
-  set: function set(themeId) {
-    if (themeId && ThemeData.THEMES[themeId]) {
-      localStorage.setItem('themeId', themeId);
+  // choice: a theme or "system"
+  // quiet: without the splash screen, which covers the Abort button for a moment
+  set: function set(choice, quiet) {
+    if (choice == "system" || ThemeData.THEMES[choice]) {
+      const oldThemeId = ThemeData.currentThemeId;
+      localStorage.setItem('themeChoice', choice);
       ThemeData.init();
+      if (ThemeData.currentThemeId == oldThemeId) return;
 
       // Update the 3D view (mostly, gcode movements will keep old colours until gcode is reloaded)
       pauseAnimation = true;
-      resetSplash();
-      $('#splash').show();
+      if (!quiet) {
+        resetSplash();
+        $('#splash').show();
+      }
       if (webgl) {
         while (scene.children.length > 0) {
           disposeGeometryAndRemove(scene.children[0]);
@@ -120,7 +135,7 @@ const ThemeData = {
 
       clearSceneFlag = true;
       pauseAnimation = false;
-      animateSplash();
+      if (!quiet) animateSplash();
     }
   }
 };
@@ -141,12 +156,25 @@ const Theme = new Proxy(ThemeData, {
 });
 ThemeData.init();
 
+// The computer switched between light and dark. The 3D view is drawn again, so not in the middle of a job
+function followSystemTheme() {
+  if (ThemeData.choice != "system" || ThemeData.resolve("system") == ThemeData.currentThemeId) return;
+  if (laststatus && laststatus.comms.connectionStatus > 2) {
+    setTimeout(followSystemTheme, 5000);
+    return;
+  }
+  Theme.set("system", true);
+}
+
 function themeDocReady() {
-  for (let themeId in ThemeData.THEMES) {
-    let theme = ThemeData.THEMES[themeId];
+  ThemeData.systemDark.addEventListener('change', followSystemTheme);
+
+  const choices = { system: ThemeData.SYSTEM, ...ThemeData.THEMES };
+  for (let themeId in choices) {
+    let theme = choices[themeId];
     let menuItem = $('<li><a href="#"><i class="fas fa-fw fa-' + theme.ICON + '"></i> ' + theme.DESCRIPTION + '</a></li>');
     $('#ddTheme').append($(menuItem).addClass(['theme_btn', 'theme_btn_' + themeId]).click(() => Theme.set(themeId)));
-    if (themeId != "light") {
+    if (themeId != "light" && themeId != "system") {
       $('head').append('<link rel="stylesheet" type="text/css" href="css/themes/' + themeId + '.css">');
     }
   }

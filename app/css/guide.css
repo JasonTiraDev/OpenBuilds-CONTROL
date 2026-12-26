@@ -129,3 +129,21 @@ html:not(.guide-compact) .dialog.guide .input .prepend {
   margin-left: auto;
   flex: none;
 }
+
+/* The distances for each side in the bed level check */
+#bedCheckInsets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: end;
+}
+
+#bedCheckInsets label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#bedCheckInsets input {
+  width: 120px;
+}

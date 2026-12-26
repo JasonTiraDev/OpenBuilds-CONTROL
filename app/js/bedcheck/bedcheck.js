@@ -5,6 +5,8 @@
 var bedCheck = {
   mode: 'level', // level, tram
   phase: 'ready', // ready, probing, moving, done
+  grid: [], // level: all places, also the skipped ones
+  skipped: [], // indexes in the grid
   points: [],
   heights: [],
   missed: false,
@@ -15,6 +17,8 @@ var bedCheck = {
   timer: false,
   watch: false
 };
+
+const BED_SIDES = ['left', 'right', 'front', 'back'];
 
 var bedCheckTemplate = `
 <div class="row" id="bedCheckBody">
@@ -27,7 +31,12 @@ var bedCheckTemplate = `
         <option value="3" selected>9 points (3 x 3)</option>
         <option value="4">16 points (4 x 4)</option>
       </select>
-      Distance from the ends of the travel (<span class="bedCheckUnit"></span>): <input id="bedCheckInset" type="number" min="0" step="any">
+      Distance from the ends of the travel (<span class="bedCheckUnit"></span>):
+      <div id="bedCheckInsets">
+        ` + ['left', 'right', 'front', 'back'].map((side) => `<label>${side[0].toUpperCase() + side.slice(1)} <input id="bedCheckInset-${side}" type="number" min="0" step="any"></label>
+        <button class="button mini bedCheckMove" onclick="bedCheckHere('${side}')">Use this place</button>`).join('\n        ') + `
+      </div>
+      <div class="text-small">Is your board smaller than the travel? Move to its edge with the buttons below, where the whole plate still lies flat, and press <b>Use this place</b> for that side. To skip a point, click it on the map.</div>
     </div>
     <div class="bedCheckTram">
       <div class="text-small">Clear the bed. Clamp an arm in the collet: a stiff bar with a smooth pin for the collet at one end, and a long screw pointing down at the other end. The tip must hang at least 30 mm below the bar. Put the probe clip on the screw.</div>
@@ -81,13 +90,20 @@ function openBedCheck(mode) {
   $('.bedCheckTram').toggle(mode == 'tram');
   var saved = bedCheckSaved('Settings');
   $('.bedCheckUnit').html(unit == 'in' ? 'in' : 'mm');
-  $('#bedCheckInset').val(bedCheckShown(saved.inset >= 0 ? saved.inset : 60));
+  BED_SIDES.forEach(function(side) {
+    var inset = saved.inset && saved.inset[side] >= 0 ? saved.inset[side] : saved.inset >= 0 ? saved.inset : 60; // older versions had one for all
+    $('#bedCheckInset-' + side).val(bedCheckShown(inset));
+  });
+  bedCheck.skipped = saved.count && Array.isArray(saved.skipped) ? saved.skipped : [];
   if (saved.count) $('#bedCheckCount').val(saved.count);
   $('#bedCheckArm').val(bedCheckShown(saved.arm || 100));
   $('#bedCheckBack').prop('checked', !!saved.back);
   bedCheck.touched = false;
   bedCheck.contactOn = false;
-  $('#bedCheckInset, #bedCheckCount, #bedCheckArm, #bedCheckBack').on('input change', bedCheckReset);
+  $('#bedCheckCount').on('change', function() {
+    if (!bedCheck.heights.length) bedCheck.skipped = []; // other places
+  });
+  $('#bedCheckInsets input, #bedCheckCount, #bedCheckArm, #bedCheckBack').on('input change', bedCheckReset);
   bedCheckReset();
   clearInterval(bedCheck.timer);
   bedCheck.timer = setInterval(function() {
@@ -113,6 +129,28 @@ function bedCheckNumber(id) {
   return parseFloat($('#' + id).val()) * (unit == 'in' ? 25.4 : 1);
 }
 
+// This side ends where the spindle is now
+function bedCheckHere(side) {
+  var machine = jobCheckMachine();
+  if (!machine.idle || !machine.homed || !machine.envelope || bedCheck.phase == 'probing' || bedCheck.phase == 'moving') return;
+  var axis = side == 'left' || side == 'right' ? 'x' : 'y';
+  var now = probePosition(machine)[axis];
+  var distance = side == 'left' || side == 'front' ? now - machine.envelope.min[axis] : machine.envelope.max[axis] - now;
+  $('#bedCheckInset-' + side).val(bedCheckShown(Math.max(distance, 0)));
+  bedCheckReset();
+}
+
+// Skip a point that was not read yet, or put it back
+function bedCheckSkip(index) {
+  if (bedCheck.phase != 'ready') return;
+  var done = bedCheck.heights.length;
+  if (done && index <= bedCheck.points[done - 1].index) return;
+  var at = bedCheck.skipped.indexOf(index);
+  if (at < 0) bedCheck.skipped.push(index);
+  else bedCheck.skipped.splice(at, 1);
+  bedCheckUpdate();
+}
+
 function bedCheckReset() {
   if (bedCheck.phase == 'probing' || bedCheck.phase == 'moving') return;
   bedCheck.phase = 'ready';
@@ -127,21 +165,40 @@ function bedCheckReset() {
 function bedCheckOptions() {
   return {
     count: parseInt($('#bedCheckCount').val()),
-    inset: bedCheckNumber('bedCheckInset'),
+    inset: BED_SIDES.reduce(function(inset, side) {
+      inset[side] = bedCheckNumber('bedCheckInset-' + side);
+      return inset;
+    }, {}),
+    skipped: bedCheck.skipped,
     arm: bedCheckNumber('bedCheckArm'),
     back: $('#bedCheckBack').prop('checked')
   };
 }
 
+// The distances must leave some room between the points
+function bedCheckInsetsFit(options, machine) {
+  var e = machine.envelope;
+  var i = options.inset;
+  return BED_SIDES.every(function(side) { return i[side] >= 0; }) &&
+    e.max.x - e.min.x - i.left - i.right >= 100 && e.max.y - e.min.y - i.front - i.back >= 100;
+}
+
 // Level points are known from the start. Tram points follow from where the spindle is at the first reading
 function bedCheckPoints(machine) {
-  if (bedCheck.heights.length || bedCheck.phase != 'ready') return bedCheck.points;
+  if (bedCheck.phase != 'ready') return bedCheck.points;
   var options = bedCheckOptions();
-  if (!machine.envelope) return [];
   if (bedCheck.mode == 'level') {
-    if (!(options.inset >= 0 && options.inset < 400)) return [];
-    return BedPlan.levelPoints(machine.envelope, Math.max(options.inset, parseFloat(grblParams.$27) || 1), options.count);
+    if (!bedCheck.heights.length) {
+      if (!machine.envelope || !bedCheckInsetsFit(options, machine)) return bedCheck.grid = [];
+      BED_SIDES.forEach(function(side) {
+        options.inset[side] = Math.max(options.inset[side], parseFloat(grblParams.$27) || 1);
+      });
+      bedCheck.grid = BedPlan.levelGrid(machine.envelope, options.inset, options.count);
+    }
+    return BedPlan.levelPoints(bedCheck.grid, bedCheck.skipped, bedCheck.points.slice(0, bedCheck.heights.length));
   }
+  if (bedCheck.heights.length) return bedCheck.points;
+  if (!machine.envelope) return [];
   return machine.connected && options.arm > 0 ? BedPlan.tramPoints(probePosition(machine), options.arm, options.back) : [];
 }
 
@@ -155,7 +212,10 @@ function bedCheckProblem(machine) {
   if (bedCheck.mode == 'tram') {
     if (!$('#bedCheckUnplugged').prop('checked')) return 'Unplug the router or spindle (not the machine), and tick the box.';
     if (!(options.arm >= 30 && options.arm <= 300)) return 'Enter the length of the arm, from ' + jobCheckLength(30) + ' to ' + jobCheckLength(300) + '.';
-  } else if (!(options.inset >= 0 && options.inset < 400)) return 'Enter the distance from the ends of the travel, from 0 to ' + jobCheckLength(400) + '.';
+  } else {
+    if (!bedCheckInsetsFit(options, machine)) return 'Enter the distances from the ends of the travel. At least ' + jobCheckLength(100) + ' must be left between the first and the last points.';
+    if (!BedPlan.levelEnough(bedCheck.points)) return 'Keep at least 3 points that are not in one line, or the tilt cannot be seen.';
+  }
 
   var now = probePosition(machine);
   var point = bedCheck.points[bedCheck.heights.length];
@@ -246,7 +306,9 @@ function bedCheckUpdate() {
   if (bedCheck.shown !== status || !$('#bedCheckStatus').html()) $('#bedCheckStatus').html(status);
   bedCheck.shown = status;
   $('#bedCheckLast').html(bedCheckLastText());
-  $('#bedCheckMap').html(bedCheck.mode == 'level' ? bedCheckDrawLevel(machine) : bedCheckDrawTram());
+  var map = bedCheck.mode == 'level' ? bedCheckDrawLevel(machine) : bedCheckDrawTram();
+  if (bedCheck.map !== map || !$('#bedCheckMap').html()) $('#bedCheckMap').html(map);
+  bedCheck.map = map;
 }
 
 function bedCheckJog(axis, direction) {
@@ -332,7 +394,7 @@ function bedCheckFinish(options) {
   bedCheck.touched = false;
   bedCheck.contactOn = false;
   var tram = bedCheck.mode == 'tram';
-  var result = tram ? BedPlan.tramResult(bedCheck.points, bedCheck.heights, options.arm) : BedPlan.levelResult(bedCheck.points, bedCheck.heights, options.count);
+  var result = tram ? BedPlan.tramResult(bedCheck.points, bedCheck.heights, options.arm) : BedPlan.levelResult(bedCheck.points, bedCheck.heights);
   bedCheck.result = result;
   bedCheck.last = bedCheckSaved(tram ? 'LastTram' : 'LastLevel');
   if (result.trusted) localStorage.setItem(tram ? 'bedCheckLastTram' : 'bedCheckLastLevel', JSON.stringify(tram ? {
@@ -394,15 +456,21 @@ function bedCheckText(x, y, size, text, color) {
 function bedCheckDrawLevel(machine) {
   var svg = '<svg id="bedCheckSvg" viewBox="0 0 400 300" style="width: 100%; background: #2b2b2b;">';
   svg += '<rect x="60" y="20" width="280" height="250" fill="#3d3d3d" stroke="#999"/>' + bedCheckText(200, 284, 13, 'front');
-  if (!bedCheck.points.length || !machine.envelope) return svg + '</svg>';
+  if (!bedCheck.grid.length || !machine.envelope) return svg + '</svg>';
   var e = machine.envelope;
   var done = bedCheck.heights.length;
   var high = Math.max.apply(null, bedCheck.heights);
   var low = Math.min.apply(null, bedCheck.heights);
   var last = bedCheck.points.length - 1;
-  bedCheck.points.slice(0, last).forEach(function(p, i) {
+  bedCheck.grid.forEach(function(p) {
     var x = 60 + 280 * (p.x - e.min.x) / (e.max.x - e.min.x);
     var y = 270 - 250 * (p.y - e.min.y) / (e.max.y - e.min.y);
+    var i = bedCheck.points.findIndex(function(point) { return point.index == p.index; });
+    var click = bedCheck.phase == 'ready' && (!done || p.index > bedCheck.points[done - 1].index) ? ' style="cursor: pointer;" onpointerdown="bedCheckSkip(' + p.index + ')"' : '';
+    if (i < 0) {
+      svg += '<g' + click + '><circle cx="' + x + '" cy="' + y + '" r="13" fill="#3d3d3d" stroke="#777" stroke-dasharray="3 3"/>' + bedCheckText(x, y, 11, 'skip', '#aaa') + '</g>';
+      return;
+    }
     var active = bedCheck.phase != 'done' && i == done % last && done <= last;
     if (i < done) {
       // Lower is darker. Within 0.1 mm everything looks the same
@@ -410,7 +478,7 @@ function bedCheckDrawLevel(machine) {
       svg += '<rect x="' + (x - 27) + '" y="' + (y - 13) + '" width="54" height="26" rx="4" fill="hsl(205, 70%, ' + Math.round(80 - 50 * depth) + '%)" stroke="' + (active ? '#f0a30a' : 'none') + '" stroke-width="3"/>';
       svg += bedCheckText(x, y, 13, high - bedCheck.heights[i] < 0.005 ? 'highest' : (unit == 'in' ? ((bedCheck.heights[i] - high) / 25.4).toFixed(3) : (bedCheck.heights[i] - high).toFixed(2)), depth > 0.45 ? '#fff' : '#111');
     } else {
-      svg += '<circle cx="' + x + '" cy="' + y + '" r="13" fill="' + (active ? '#f0a30a' : 'none') + '" stroke="' + (active ? '#f0a30a' : '#999') + '"/>' + bedCheckText(x, y, 13, i + 1, active ? '#111' : '#ddd');
+      svg += '<g' + click + '><circle cx="' + x + '" cy="' + y + '" r="13" fill="' + (active ? '#f0a30a' : '#3d3d3d') + '" stroke="' + (active ? '#f0a30a' : '#999') + '"/>' + bedCheckText(x, y, 13, i + 1, active ? '#111' : '#ddd') + '</g>';
     }
   });
   return svg + '</svg>';

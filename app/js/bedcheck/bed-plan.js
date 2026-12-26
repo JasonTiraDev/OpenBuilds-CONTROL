@@ -14,25 +14,48 @@
     return parseFloat(value.toFixed(3));
   }
 
-  // Points in a snake, so that the plate only moves one step at a time. Ends with the first point again: that shows how
-  // well readings repeat
-  function levelPoints(envelope, inset, count) {
-    var points = [];
+  // All places in a snake, so that the plate only moves one step at a time.
+  // inset: distance from the ends of the travel {left, right, front, back}
+  function levelGrid(envelope, inset, count) {
+    var grid = [];
+    var width = envelope.max.x - envelope.min.x - inset.left - inset.right;
+    var depth = envelope.max.y - envelope.min.y - inset.front - inset.back;
     for (var row = 0; row < count; row++) {
       for (var i = 0; i < count; i++) {
         var column = row % 2 ? count - 1 - i : i;
-        points.push({
-          x: round(envelope.min.x + inset + column * (envelope.max.x - envelope.min.x - 2 * inset) / (count - 1)),
-          y: round(envelope.min.y + inset + row * (envelope.max.y - envelope.min.y - 2 * inset) / (count - 1)),
+        grid.push({
+          x: round(envelope.min.x + inset.left + column * width / (count - 1)),
+          y: round(envelope.min.y + inset.front + row * depth / (count - 1)),
           column: column,
-          row: row
+          row: row,
+          index: grid.length
         });
       }
     }
-    points.push(Object.assign({
+    return grid;
+  }
+
+  // The places to read: the ones that were read already, and after those the ones that are not skipped. Ends with the
+  // first place again: that shows how well readings repeat.
+  // skipped: indexes in the grid, read: points that have a reading
+  function levelPoints(grid, skipped, read) {
+    var points = read.slice();
+    var last = points.length ? points[points.length - 1].index : -1;
+    grid.forEach(function(place) {
+      if (place.index > last && skipped.indexOf(place.index) < 0) points.push(place);
+    });
+    if (points.length) points.push(Object.assign({}, points[0], {
       again: true
-    }, points[0]));
+    }));
     return points;
+  }
+
+  // A tilt only shows if the places are not all in one line
+  function levelEnough(points) {
+    var p = points.filter(function(point) { return !point.again; });
+    return p.length > 2 && p.some(function(c) {
+      return Math.abs((p[1].x - p[0].x) * (c.y - p[0].y) - (p[1].y - p[0].y) * (c.x - p[0].x)) > 1;
+    });
   }
 
   // The tip of the arm stays above the same place of the plate, while the spindle goes around it. So the bed does not
@@ -113,29 +136,40 @@
     return Math.max.apply(null, values) - Math.min.apply(null, values);
   }
 
-  // Plane through a full grid: z = middle + across * u + away * v, with u and v from -1 to 1
-  function levelResult(points, heights, count) {
+  // Plane with the smallest errors through the readings: z = middle + across * x + away * y, from the middle of the points
+  function levelResult(points, heights) {
     var last = points.length - 1;
-    var sum = 0,
-      across = 0,
-      away = 0,
-      weight = 0,
-      n = last;
+    var places = points.slice(0, last);
     var zs = heights.slice(0, last);
+
+    function mean(values) {
+      return values.reduce(function(sum, value) { return sum + value; }, 0) / values.length;
+    }
+    var xs = places.map(function(p) { return p.x; });
+    var ys = places.map(function(p) { return p.y; });
+    var x0 = mean(xs);
+    var y0 = mean(ys);
+    var middle = mean(zs);
+    var xx = 0,
+      yy = 0,
+      xy = 0,
+      xz = 0,
+      yz = 0;
     zs.forEach(function(z, i) {
-      var u = 2 * points[i].column / (count - 1) - 1;
-      var v = 2 * points[i].row / (count - 1) - 1;
-      sum += z;
-      across += z * u;
-      away += z * v;
-      weight += u * u;
+      var x = xs[i] - x0;
+      var y = ys[i] - y0;
+      xx += x * x;
+      yy += y * y;
+      xy += x * y;
+      xz += x * (z - middle);
+      yz += y * (z - middle);
     });
-    across = across / weight;
-    away = away / weight;
-    var middle = sum / n;
+    var det = xx * yy - xy * xy;
+    var across = (xz * yy - yz * xy) / det;
+    var away = (yz * xx - xz * xy) / det;
     var high = Math.max.apply(null, zs);
     var bumps = zs.map(function(z, i) {
-      return z - middle - across * (2 * points[i].column / (count - 1) - 1) - away * (2 * points[i].row / (count - 1) - 1);
+      return z - middle - across * (xs[i] - x0) - away * (ys[i] - y0);
     });
     return {
       // Below the highest point, so 0 or less
@@ -143,8 +177,8 @@
         return z - high;
       }),
       range: spread(zs),
-      right: 2 * across, // how much higher the right side is than the left
-      back: 2 * away, // how much higher the back is than the front
+      right: across * spread(xs), // how much higher the right side is than the left
+      back: away * spread(ys), // how much higher the back is than the front
       uneven: spread(bumps), // what stays after the tilt is taken out
       repeat: Math.abs(heights[last] - heights[0]),
       trusted: Math.abs(heights[last] - heights[0]) <= REPEAT
@@ -183,7 +217,9 @@
     CLEAR: CLEAR,
     FIRST_REACH: FIRST_REACH,
     MARGIN: MARGIN,
+    levelGrid: levelGrid,
     levelPoints: levelPoints,
+    levelEnough: levelEnough,
     tramPoints: tramPoints,
     reading: reading,
     height: height,

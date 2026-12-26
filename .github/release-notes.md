@@ -1,6 +1,15 @@
 **Guided CNC: an unofficial test version, shared as it is.** Based on [Groove Control](https://github.com/ivomirb/GrooveControl) by Ivo Beltchev (GPL-3.0). It is not made or supported by its developer or by OpenBuilds, so please don't report problems with it to them.
 
-**Tried on a simulated machine only.** It has not run on a BlackBox X32 or any other real machine yet. Run it with the router off and the bed clear first, with your hand near the power switch.
+**What is new**
+
+- **Jogging:** Continuous Jog stops if the window goes to the background, freezes or loses its connection while the button is down.
+- **Moves from elsewhere:** the app warns once if the machine moves without a command from it, for example from a pendant.
+- **Connection lost during a job:** a clear warning that the router may still be running. The computer also stays awake while a machine is connected.
+- **Settings:** if some of the controller's settings did not arrive, the app reads them again. Until the list is complete, it holds back the checks and backups that need it.
+- **Bed level:** each side has its own distance from the ends of the travel, and you can click points on the map to skip them.
+- **Dark mode** follows the computer, unless you pick a theme under *Settings*.
+
+**The new parts were tried on a simulated machine only.** The version before it has run on one BlackBox X32. For the first run, leave the router off and the bed clear, and keep your hand near the power switch.
 
 **Guided tools in it:** Check Job (with clamps, speed and depth, and a checklist before each run), Probe Prep, Bit Change, Resume Job, slip check, check holes, and checks for a level bed, a square spindle and a square gantry. Check Job has its own button. The rest is under *Wizards & Tools*.
 
@@ -8,6 +17,6 @@
 - **Mac with an Intel chip:** `Guided-CNC-Mac-x64-….dmg`
 - **Windows:** `Guided-CNC-Windows-….exe`. If Windows warns about an unknown publisher, choose *More info*, then *Run anyway*.
 
-On a Mac, open it once, then choose *System Settings > Privacy & Security > Open Anyway*.
+If a Mac refuses to open it, choose *System Settings > Privacy & Security > Open Anyway*.
 
 It installs next to CONTROL and Groove Control, with its own settings. Only one of them can be connected to the machine at a time.

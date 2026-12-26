@@ -56,8 +56,33 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run dist
+        if: runner.os != 'macOS'
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+      # Signed and notarized if the secrets are there, else signed without a certificate (build/adhoc-sign.cjs)
+      - name: Build it (Mac)
+        if: runner.os == 'macOS'
+        env:
+          CERT: ${{ secrets.GUIDED_MAC_CERT }}
+          CERT_PASSWORD: ${{ secrets.GUIDED_MAC_CERT_PASSWORD }}
+          GUIDED_APPLE_ID: ${{ secrets.GUIDED_APPLE_ID }}
+          GUIDED_APPLE_APP_PASSWORD: ${{ secrets.GUIDED_APPLE_APP_PASSWORD }}
+        run: |
+          if [ -n "$CERT" ] && [ -n "$CERT_PASSWORD" ] && [ -n "$GUIDED_APPLE_ID" ] && [ -n "$GUIDED_APPLE_APP_PASSWORD" ]; then
+            export GUIDED_SIGNED=true CSC_LINK="$CERT" CSC_KEY_PASSWORD="$CERT_PASSWORD"
+            export APPLE_ID="$GUIDED_APPLE_ID" APPLE_APP_SPECIFIC_PASSWORD="$GUIDED_APPLE_APP_PASSWORD" APPLE_TEAM_ID=248N55JWRC
+            echo "GUIDED_SIGNED=true" >> "$GITHUB_ENV"
+            node -e '
+              const fs = require("fs");
+              const p = JSON.parse(fs.readFileSync("package.json"));
+              delete p.build.mac.identity;
+              Object.assign(p.build.mac, { hardenedRuntime: true, notarize: true, entitlements: "build/guided/entitlements.plist", entitlementsInherit: "build/guided/entitlements.plist" });
+              fs.writeFileSync("package.json", JSON.stringify(p, null, 2));'
+          else
+            echo "::notice::The signing secrets are not there, so the Mac app is not signed with a certificate"
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          npm run dist
       - name: Install it and start it (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -82,6 +107,10 @@ jobs:
           hdiutil attach -nobrowse -mountpoint /tmp/dmg dist/Guided-CNC-Mac-arm64-*.dmg
           cp -R "/tmp/dmg/Guided CNC.app" /tmp/
           codesign --verify --deep --strict "/tmp/Guided CNC.app"
+          if [ "$GUIDED_SIGNED" = true ]; then
+            xcrun stapler validate "/tmp/Guided CNC.app"
+            spctl --assess --type execute --verbose "/tmp/Guided CNC.app"
+          fi
           node .github/smoke-test.mjs "/tmp/Guided CNC.app/Contents/MacOS/Guided CNC" "$VERSION"
       - run: gh release upload "$TAG" dist/Guided-CNC-* --clobber
 
