@@ -65,6 +65,10 @@ import {
 } from './grblUtilities.js';
 
 import {
+  initKeepAwake
+} from './keepAwake.js';
+
+import {
   initUpdate
 } from './update.js';
 
@@ -595,6 +599,7 @@ function main() {
   initGrblPort();
   initGrblSender();
   initGrblUtilities();
+  initKeepAwake();
 
   initUpdate();
 

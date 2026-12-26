@@ -321,6 +321,36 @@ function onQueueCount(data) {
   $('#gcodesent').html("Job Queue: " + data[0]);
 }
 
+// The port closed although nobody pressed Disconnect. The controller carries on with the moves that it already has, and
+// nothing can switch the router or spindle off from here
+function onConnectionLost(lost) {
+  const danger = lost.job || lost.moving || lost.spindle;
+  printLogModern('', "connection", "The connection to the machine was lost" + (lost.job ? " in the middle of a job" : "") +
+    (danger ? ". The router or spindle may still be running. Switch it off by hand" : ""), "fg-red");
+  if (!danger) {
+    Metro.toast.create("The connection to the machine was lost", null, 10000, "bg-darkRed fg-white");
+    return;
+  }
+
+  metroTopDialog({
+    clsDialog: 'dark guide connectionLost',
+    title: "<i class='fas fa-exclamation-triangle fg-red'></i> Connection Lost: the Router May Still Be Running",
+    content: `
+      <p>Guided CNC lost the connection to the machine${lost.job ? " in the middle of the job" : ""} at ${new Date().toLocaleTimeString()}, so it can't stop anything from here.</p>
+      <ol style="list-style-type: decimal">
+        <li><b>Keep your hands away from the bit.</b> The machine may still finish the moves that it already has.</li>
+        <li><b>Switch the router or spindle off by hand,</b> at its own switch or its plug.</li>
+        <li>If the machine keeps moving, switch its power off.</li>
+        <li>When all is still, check the USB cable, connect again, and home the machine.${typeof openResumeJob == "function" && lost.job ? " Then use <b>Wizards &amp; Tools, Resume Job</b> to carry on." : ""}</li>
+      </ol>`,
+    actions: [{
+      caption: "The router is off and the machine is still",
+      cls: "js-dialog-close alert",
+      onclick: function() {}
+    }]
+  });
+}
+
 function onForeignMove() {
   const text = "The machine started to move, but Guided CNC didn't send that move. Check what else is connected to it, " +
     "such as an OpenBuilds Interface, a pendant or a web page. If it keeps moving, switch the machine off.";
@@ -723,6 +753,8 @@ function initSocket() {
   socket.on('toastError', toastError);
 
   socket.on('foreignMove', onForeignMove);
+
+  socket.on('connectionLost', onConnectionLost);
 
   socket.on('errorsCleared', errorsCleared);
 

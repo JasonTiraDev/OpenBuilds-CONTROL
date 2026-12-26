@@ -47,6 +47,8 @@ import {
 // Globals variables
 var port;
 var connectionCancelToken;
+var closeRequested = false; // the user pressed Disconnect, so a closed port is no surprise
+var spindleOn = false; // the last M3, M4 or M5 that was sent
 
 // Status parsing
 var oldPinsList;
@@ -545,6 +547,7 @@ function handleGreeting(data, command) {
   status.comms.blocked = false;
   status.comms.paused = false;
   clearGcodeQueue(false);
+  spindleOn = false; // a reset switches it off
 
   // after reset, immediately ask for modals
   gcodeQueue.splice(queuePointer, 0, "$G");
@@ -896,6 +899,10 @@ function machineSendRealtime(gcode) {
 function machineSend(gcode) {
   debug_log("SENDING: " + gcode)
   jogGuard.sent(gcode);
+  if (!gcode.startsWith("$")) {
+    const spindle = gcode.match(/M0*([345])(?![\d.])/i);
+    if (spindle) spindleOn = spindle[1] != "5";
+  }
   if (port.isOpen) {
     if (gcode.match(/T([\d.]+)/i)) {
       const tool = parseFloat(RegExp.$1);
@@ -1245,6 +1252,7 @@ function stop(data, callback) {
 
 function stopAndClosePort() {
   if (status.comms.connectionStatus > 0) {
+    closeRequested = true;
     stop('stop', closePort);
   }
 }
@@ -1627,6 +1635,8 @@ function onDocReady(result) {
 
 function onPortOpen(_port, data) {
   port = _port;
+  closeRequested = false;
+  spindleOn = false;
 
   // setup listeners first
   const parser = port.pipe(new ReadlineParser({
@@ -1639,6 +1649,17 @@ function onPortOpen(_port, data) {
 }
 
 function onPortClose() {
+  // Still a firmware version: it was connected, and this is the first call for this port
+  if (status.machine.firmware.version && !closeRequested) {
+    const lost = {
+      job: jobStatusInternal > 0 && jobIsJob,
+      moving: ["Run", "Jog", "Home"].includes(status.comms.runStatus),
+      spindle: spindleOn,
+    };
+    debug_log("Connection lost", lost);
+    serverEmit('connectionLost', lost);
+  }
+  spindleOn = false;
   jogGuard.reset();
   clearTimeout(analogJogSilence);
   analogJogState = 0;
