@@ -1,7 +1,7 @@
 name: Build Guided CNC
 
-# Every push to the guided-cnc branch gives a test version under Releases, with a Windows and two Mac installers.
-# It stays a hidden draft unless the tests pass and the built app starts on both Windows and Mac.
+# Every push to the guided-cnc branch gives a test version under Releases, with a Windows, an Ubuntu and two Mac installers.
+# It stays a hidden draft unless the tests pass and the built app starts on Windows, Mac and Ubuntu.
 on:
   push:
     branches: [guided-cnc]
@@ -36,9 +36,9 @@ jobs:
   build:
     needs: test
     strategy:
-      fail-fast: false # so that one run shows what is wrong on both
+      fail-fast: false # so that one run shows what is wrong on all
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -112,6 +112,13 @@ jobs:
             spctl --assess --type execute --verbose "/tmp/Guided CNC.app"
           fi
           node .github/smoke-test.mjs "/tmp/Guided CNC.app/Contents/MacOS/Guided CNC" "$VERSION"
+      - name: Install it and start it (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ./dist/Guided-CNC-Ubuntu-*.deb
+          udevadm verify /usr/lib/udev/rules.d/71-guided-cnc.rules
+          xvfb-run -a node .github/smoke-test.mjs /usr/bin/guided-cnc "$VERSION"
       - run: gh release upload "$TAG" dist/Guided-CNC-* --clobber
 
   publish:

@@ -1,5 +1,6 @@
 {
   "name": "guided-cnc",
+  "desktopName": "guided-cnc.desktop",
   "version": "1.1.0",
   "license": "GPL-3.0",
   "description": "Guided CNC: an unofficial test version of Groove Control with guided setup and checks",
@@ -109,7 +110,29 @@
       "artifactName": "Guided-CNC-Mac-${arch}-${version}.${ext}"
     },
     "afterPack": "./build/adhoc-sign.cjs",
-    "npmRebuild": false
+    "npmRebuild": false,
+    "linux": {
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/guided/icon.icns",
+      "executableName": "guided-cnc",
+      "category": "Utility",
+      "synopsis": "CNC control with guided tools, based on Groove Control",
+      "maintainer": "JasonTiraDev <JasonTiraDev@users.noreply.github.com>",
+      "syncDesktopName": true
+    },
+    "deb": {
+      "artifactName": "Guided-CNC-Ubuntu-${version}.${ext}",
+      "fpm": [
+        "build/guided/71-guided-cnc.rules=/usr/lib/udev/rules.d/71-guided-cnc.rules"
+      ]
+    }
   },
   "allowScripts": {
     "__comment": "These seem necessary when installing the required packages",
