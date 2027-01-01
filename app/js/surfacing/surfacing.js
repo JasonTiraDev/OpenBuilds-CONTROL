@@ -115,6 +115,8 @@ const surfacingWizardTemplate = `
               <li>Level off stock</li>
             </ul></small>
           <hr>
+          <small class="dark">Each pass eases into the wood along the first row, because most surfacing bits can't cut straight down.</small>
+          <hr>
           <center>
             <img src="./img/surfacing/wizard1.png" alt="diameter" border="0" style="max-width: calc(100% - 10px); ">
           </center>
@@ -133,9 +135,10 @@ function populateSurfaceToolForm() {
     clsDialog: 'dark',
     actions: [{
         caption: "Proceed",
-        cls: "js-dialog-close success",
-        onclick: function() {
-          createSurfaceGcode()
+        cls: "success",
+        onclick: function(dialog) {
+          // Stays open if the numbers can't be right
+          if (createSurfaceGcode()) Metro.dialog.close(dialog);
         }
       },
       {
@@ -206,138 +209,24 @@ function createSurfaceGcode() {
     surfaceDirection: $('#surfaceDirection').val() // New dropdown value
   };
 
-  if (data.surfaceFinalDepth > data.surfaceDepth) {
-    console.log("multipass");
-  } else if (data.surfaceFinalDepth == data.surfaceDepth || data.surfaceFinalDepth < data.surfaceDepth) {
-    console.log("singlepass");
+  if (data.surfaceFinalDepth < data.surfaceDepth) {
     data.surfaceFinalDepth = data.surfaceDepth;
+  }
+
+  const problem = SurfacingPlan.problem(data);
+  if (problem) {
+    Metro.toast.create(problem, null, 8000, 'bg-darkRed fg-white');
+    return false;
   }
 
   setSettingObject('lastSurfacingTool', data);
 
-  let startpoint, endpoint, primaryAxis, secondaryAxis;
-  const offsetRadius = data.extendRadius == "enabled" ? 0 : data.surfaceDiameter / 2;
-  if (data.surfaceDirection === "X") {
-    primaryAxis = "X";
-    secondaryAxis = "Y";
-    startpoint = {
-      primary: 0 + offsetRadius,
-      secondary: 0 + offsetRadius
-    };
-    endpoint = {
-      primary: data.surfaceX - offsetRadius,
-      secondary: data.surfaceY - offsetRadius
-    };
-  } else {
-    primaryAxis = "Y";
-    secondaryAxis = "X";
-    startpoint = {
-      primary: 0 + offsetRadius,
-      secondary: 0 + offsetRadius
-    };
-    endpoint = {
-      primary: data.surfaceY - offsetRadius,
-      secondary: data.surfaceX - offsetRadius
-    };
-  }
-
-  let lineOver = data.surfaceDiameter * (data.surfaceStepover / 100);
-
-  // add extra line if necessary to cover the entire area
-  const totalDistance = endpoint.secondary - startpoint.secondary;
-  let lines = Math.floor(totalDistance / lineOver) + 1;
-  if (totalDistance - (lines-1) * lineOver > 0.01)
-  {
-    lineOver = totalDistance / lines;
-    lines = lines + 1;
-  }
-
-  let gcode =
-    `; Surfacing / Flattening Operation
-; Endmill Diameter: ` +
-    data.surfaceDiameter +
-    `mm
-; Stepover: ` +
-    data.surfaceStepover +
-    `%, Feedrate: ` +
-    data.surfaceFeedrate +
-    `mm/min
-; ` + primaryAxis + `: ` +
-    (primaryAxis === "X" ? data.surfaceX : data.surfaceY) +
-    `, ` + secondaryAxis + `: ` +
-    (secondaryAxis === "X" ? data.surfaceX : data.surfaceY) +
-    `, Z: ` +
-    data.surfaceDepth +
-    `
-G54; Work Coordinates
-G21; mm-mode
-G90; Absolute Positioning
-M3 S` + data.surfaceRPM + `; Spindle On
-`;
-
-  if (data.surfaceCoolant == "enabled") {
-    gcode += `M8 ;  Coolant On
-`;
-  }
-
-  gcode += `G4 P1.8; Wait for spindle to come up to speed
-G0 Z10 ; Move to Safe Height
-G0 ` + primaryAxis + `0 ` + secondaryAxis + `0; Move to origin position
-G1 F` +
-    data.surfaceFeedrate + ` ; Set feedrate\n`;
-
-  // MULTIPASS
-  for (let q = data.surfaceDepth; q < data.surfaceFinalDepth + data.surfaceDepth; q += data.surfaceDepth) {
-    const zval = q > data.surfaceFinalDepth ? -data.surfaceFinalDepth : -q;
-
-    gcode += `\nG0 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` Z10 ; Move to start Position
-`;
-    gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` Z` + zval + `; Plunge\n`;
-
-    let reverse = false;
-
-    let secondary = startpoint.secondary;
-    for (let i = 0; i < lines; i++) {
-      if (!reverse) {
-        gcode += `G1 ` + secondaryAxis + secondary.toFixed(4) + `\n`;
-        gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + secondary.toFixed(4) + ` Z` + zval + `\n`;
-        gcode += `G1 ` + primaryAxis + endpoint.primary.toFixed(4) + ` ` + secondaryAxis + secondary.toFixed(4) + ` Z` + zval + `\n`;
-        reverse = true;
-      } else {
-        gcode += `G1 ` + secondaryAxis + secondary.toFixed(4) + `\n`;
-        gcode += `G1 ` + primaryAxis + endpoint.primary.toFixed(4) + ` ` + secondaryAxis + secondary.toFixed(4) + ` Z` + zval + `\n`;
-        gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + secondary.toFixed(4) + ` Z` + zval + `\n`;
-        reverse = false;
-      }
-      secondary += lineOver;
-    }
-
-    gcode += `G0 Z10; Pass complete, lifting to Z Safe height\n`;
-
-    // Framing Pass
-    if (data.surfaceFraming == "enabled") {
-      gcode += `; Framing pass\n`;
-      gcode += `G0 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` Z10\n`; // position at start point
-      gcode += `G1 Z` + zval + `\n`; // plunge
-      gcode += `G1 ` + primaryAxis + startpoint.primary.toFixed(4) + ` ` + secondaryAxis + endpoint.secondary.toFixed(4) + ` Z` + zval + `\n`; // Cut side
-      gcode += `G0 Z10\n`;
-      gcode += `G0 ` + primaryAxis + endpoint.primary.toFixed(4) + ` ` + secondaryAxis + endpoint.secondary.toFixed(4) + `\n`; // position at start point
-      gcode += `G1 Z` + zval + `\n`; // plunge
-      gcode += `G1 ` + primaryAxis + endpoint.primary.toFixed(4) + ` ` + secondaryAxis + startpoint.secondary.toFixed(4) + ` Z` + zval + `\n`; // Cut side
-      gcode += `G0 Z10\n`;
-      gcode += `G0 ` + primaryAxis + `0 ` + secondaryAxis + `0\n`;
-    }
-  }
-
-  gcode += `M5 S0\n`;
-
-  if (data.surfaceCoolant == "enabled") {
-    gcode += `M9 ;  Coolant Off`;
-  }
+  const gcode = SurfacingPlan.gcode(data);
 
   editor.session.setValue(gcode);
   parseGcodeInWebWorker(gcode);
   loadedFileName = "Surfacing Job";
   setWindowTitle();
   printLog("<span class='fg-darkRed'>[ Surfacing / Flattening Wizard ] </span><span class='fg-green'>G-code Loaded</span>");
+  return true;
 }

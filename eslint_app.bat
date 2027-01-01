@@ -191,6 +191,10 @@ copy /b all.js + js\calibration\calibrate-servo.js
 echo // NOTE: probe\probe.js >> all.js
 copy /b all.js + js\probe\probe.js
 
+echo // NOTE: surfacing-plan.js >> all.js
+copy /b all.js + js\surfacing\surfacing-plan.js
+
+echo // >> all.js
 echo // NOTE: surfacing\surfacing.js >> all.js
 copy /b all.js + js\surfacing\surfacing.js
 

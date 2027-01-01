@@ -18,6 +18,7 @@ const ProbePlan = {};
 const BitPlan = {};
 const GuardAnalysis = {};
 const BedPlan = {};
+const SurfacingPlan = {};
 const SquarePlan = {};
 const SettingsCheck = {};
 const ResumePlan = {};

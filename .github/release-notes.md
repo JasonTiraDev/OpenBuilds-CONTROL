@@ -1,6 +1,8 @@
 **Guided CNC: an unofficial test version, shared as it is.** Based on [Groove Control](https://github.com/ivomirb/GrooveControl) by Ivo Beltchev (GPL-3.0). It is not made or supported by its developer or by OpenBuilds, so please don't report problems with it to them.
 
-**What is new in this version:** an installer for Ubuntu. The rest is the same as in test version 3, which brought:
+**What is new in this version:** the Surfacing / Flattening Wizard eases the bit into the wood. It used to push the bit straight down at the start of every pass and twice more for the framing, which can jam a surfacing bit, because most have no cutting edge in the middle. Now each pass starts 1 mm above the wood and slopes down along the first row, and the bit stays down until the pass is done. **Make surfacing jobs again with the wizard:** files from an earlier version still go straight down.
+
+**Since test version 3:**
 
 - **Jogging:** Continuous Jog stops if the window goes to the background, freezes or loses its connection while the button is down.
 - **Moves from elsewhere:** the app warns once if the machine moves without a command from it, for example from a pendant.
