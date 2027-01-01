@@ -26,6 +26,12 @@ import {
 } from './jogGuard.js';
 
 import {
+  createRouterGuard,
+  resetLeavesRouterOn,
+  SAFE_ALARMS,
+} from './routerGuard.js';
+
+import {
   jogWindowProgress
 } from './jogWindowAPI.js';
 
@@ -48,7 +54,8 @@ import {
 var port;
 var connectionCancelToken;
 var closeRequested = false; // the user pressed Disconnect, so a closed port is no surprise
-var spindleOn = false; // the last M3, M4 or M5 that was sent
+var lastAlarm = 0; // number of the alarm that came before a reset
+var spindleFlags = undefined; // $9
 
 // Status parsing
 var oldPinsList;
@@ -62,6 +69,7 @@ var gcodeQueueLines = [];
 var queuePointer = 0;
 var queueCounterLoop;
 const sentBuffer = [];
+const ROUTER_OFF_WAIT = 3000; // ms to wait with Disconnect, so that the router can be switched off after the reset
 
 // Job info
 var jobStartTime = false;
@@ -99,6 +107,20 @@ const jogGuard = createJogGuard({
   isJogging: () => status.comms.connectionStatus > 0 && status.comms.runStatus == "Jog" && sentBuffer.length == 0 && gcodeQueue.length == 0 &&
     analogJogState == 0 && mpgJogState == 0,
 });
+
+const routerGuard = createRouterGuard({
+  send: (lines) => {
+    serverEmitOutput({
+      command: '[router off]',
+      response: "This controller leaves the router on after a reset. Switching it off: " + lines.join(", "),
+      type: 'info'
+    });
+    lines.forEach(addQToEndAndKick);
+  },
+  canSend: () => status.comms.connectionStatus >= 2 && jobStatusInternal == 0 && !status.comms.runStatus.startsWith("Door"),
+  staysOn: () => status.machine.firmware.routerStaysOn,
+  onResult: (off) => { serverEmit('routerAfterReset', off); },
+});
 var analogJogDeadzone = {x: 0, y: 0};
 
 var mpgJogState = 0; // 0 - none, 1 - at least one command is posted, 2 - at least one command is accepted
@@ -111,6 +133,7 @@ const memoryStorage = multer.memoryStorage();
 function parseStatusReport(data) {
   const state = data.substring(1, data.search(/,|\||>/));
   status.comms.runStatus = state;
+  routerGuard.report(data);
   if (jogGuard.onState(state, sentBuffer.length > 0 || gcodeQueue.length > 0 || jobStatusInternal > 0 || analogJogState != 0 || mpgJogState != 0)) {
     serverEmit('foreignMove', state);
   }
@@ -547,7 +570,10 @@ function handleGreeting(data, command) {
   status.comms.blocked = false;
   status.comms.paused = false;
   clearGcodeQueue(false);
-  spindleOn = false; // a reset switches it off
+  if (data.startsWith("Grbl")) { // the other greeting is also part of the answer to $I
+    routerGuard.reset(lastAlarm);
+    lastAlarm = 0;
+  }
 
   // after reset, immediately ask for modals
   gcodeQueue.splice(queuePointer, 0, "$G");
@@ -583,6 +609,12 @@ function handleOK(data, command) {
 
   serverEmit('ok', command);
   sentBuffer.shift();
+  routerGuard.accepted(command);
+  const flags = command && command.match(/^\$9=(\d+)/);
+  if (flags) setSpindleFlags(flags[1]);
+  if (command && command.toUpperCase().startsWith("$H")) {
+    status.machine.modals.positionLost = false;
+  }
   if (command == "$CD") {
     serverEmit('fluidncConfig', fluidncConfig);
   }
@@ -608,16 +640,25 @@ function handleAlarm(data, command) {
   const alarmMessage = alarmCode + ' - ' + grblStrings.alarms(alarmCode, status.machine.firmware.platform == "FluidNC");
 
   // certain alarm codes are safe and will not reset the home state
-  const safeAlarmCodes = [0, 2, 4, 5, 12];
-  if (!safeAlarmCodes.includes(alarmCode)) {
+  const positionLost = !SAFE_ALARMS.includes(alarmCode);
+  if (positionLost) {
     status.machine.modals.homedRecently = false;
+    status.machine.modals.positionLost = true;
   }
+  lastAlarm = alarmCode;
+  routerGuard.stopping();
 
   const commandMsg = command == undefined ? "" : (" [ " + command + " ]");
   debug_log('ALARM: ' + alarmMessage);
   status.comms.alarm = alarmMessage;
   if (alarmCode != 5) {
-    serverEmit('toastErrorAlarm', 'ALARM: ' + alarmMessage + commandMsg);
+    serverEmit('toastErrorAlarm', {
+      message: 'ALARM: ' + alarmMessage + commandMsg,
+      job: jobStatusInternal > 0 && jobIsJob,
+      router: routerGuard.isOn(),
+      routerStaysOn: status.machine.firmware.routerStaysOn,
+      positionLost: positionLost,
+    });
   }
   serverEmitOutput({
     command: '',
@@ -729,6 +770,17 @@ function onParserData(data) {
       statusScaleA = newScaleA;
     }
   }
+  else if (data.startsWith("$9=")) {
+    setSpindleFlags(data.substr(3));
+  }
+  else if (data.startsWith("[DRIVER:")) {
+    status.machine.firmware.driver = data.slice(8, -1);
+    setSpindleFlags(spindleFlags);
+  }
+  else if (data.startsWith("[DRIVER VERSION:")) {
+    status.machine.firmware.driverVersion = data.slice(16, -1);
+    setSpindleFlags(spindleFlags);
+  }
   else if (data.startsWith("$32=")) {
     // detect laser mode to know if the spindle delay should be used
     status.misc.laserMode = (parseInt(data.substr(4)) == 1);
@@ -774,6 +826,12 @@ function onParserData(data) {
       });
     }
   }
+}
+
+function setSpindleFlags(flags) {
+  spindleFlags = flags;
+  const firmware = status.machine.firmware;
+  firmware.routerStaysOn = resetLeavesRouterOn({driver: firmware.driver, driverVersion: firmware.driverVersion, spindleFlags: flags});
 }
 
 function onGrblDetected() {
@@ -888,6 +946,7 @@ async function connectController(data) {
 function machineSendRealtime(gcode) {
   debug_log("SENDING: " + gcode)
   if (gcode != "?") jogGuard.sent(gcode);
+  if (gcode == String.fromCharCode(0x18)) routerGuard.stopping();
   if (port.isOpen) {
     // realtime commands doesn't count toward the queue, does not generate OK
     port.write(gcode);
@@ -899,10 +958,7 @@ function machineSendRealtime(gcode) {
 function machineSend(gcode) {
   debug_log("SENDING: " + gcode)
   jogGuard.sent(gcode);
-  if (!gcode.startsWith("$")) {
-    const spindle = gcode.match(/M0*([345])(?![\d.])/i);
-    if (spindle) spindleOn = spindle[1] != "5";
-  }
+  routerGuard.sent(gcode);
   if (port.isOpen) {
     if (gcode.match(/T([\d.]+)/i)) {
       const tool = parseFloat(RegExp.$1);
@@ -1253,7 +1309,19 @@ function stop(data, callback) {
 function stopAndClosePort() {
   if (status.comms.connectionStatus > 0) {
     closeRequested = true;
-    stop('stop', closePort);
+    stop('stop', function() {
+      // The router may have to be switched off first
+      const since = Date.now();
+      if (!routerGuard.isOn() || !status.machine.firmware.routerStaysOn) {
+        closePort();
+        return;
+      }
+      const loop = setInterval(function() {
+        if (routerGuard.isOn() && Date.now() - since < ROUTER_OFF_WAIT) return;
+        clearInterval(loop);
+        closePort();
+      }, 100);
+    });
   }
 }
 
@@ -1636,7 +1704,8 @@ function onDocReady(result) {
 function onPortOpen(_port, data) {
   port = _port;
   closeRequested = false;
-  spindleOn = false;
+  routerGuard.closed();
+  lastAlarm = 0;
 
   // setup listeners first
   const parser = port.pipe(new ReadlineParser({
@@ -1654,12 +1723,12 @@ function onPortClose() {
     const lost = {
       job: jobStatusInternal > 0 && jobIsJob,
       moving: ["Run", "Jog", "Home"].includes(status.comms.runStatus),
-      spindle: spindleOn,
+      spindle: routerGuard.isOn(),
     };
     debug_log("Connection lost", lost);
     serverEmit('connectionLost', lost);
   }
-  spindleOn = false;
+  routerGuard.closed();
   jogGuard.reset();
   clearTimeout(analogJogSilence);
   analogJogState = 0;
@@ -1678,6 +1747,10 @@ function onPortClose() {
   status.machine.firmware.type = "";
   status.machine.firmware.version = ""; // get version
   status.machine.firmware.date = "";
+  status.machine.firmware.driver = "";
+  status.machine.firmware.driverVersion = "";
+  setSpindleFlags(undefined);
+  status.machine.modals.positionLost = false;
   status.machine.firmware.buffer = "";
   status.machine.inputs = [];
   status.machine.modals.homedRecently = false;

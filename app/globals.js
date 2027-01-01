@@ -21,6 +21,7 @@ const BedPlan = {};
 const SurfacingPlan = {};
 const SquarePlan = {};
 const SettingsCheck = {};
+const RouterSpeed = {};
 const ResumePlan = {};
 const HolePlan = {};
 

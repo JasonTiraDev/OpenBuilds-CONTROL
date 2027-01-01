@@ -184,8 +184,8 @@ function exitApp() {
     addPortCloseHandler(exitAppNow);
     stopAndClosePort();
   }
-  // try to stop gracefully for 2 seconds, then force exit
-  setTimeout(exitAppNow, 2000);
+  // try to stop gracefully, then force exit. Switching the router off may take 3 seconds
+  setTimeout(exitAppNow, status.machine.firmware.routerStaysOn ? 5000 : 2000);
 }
 
 function exitAppHandler(event) {

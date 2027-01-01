@@ -113,6 +113,14 @@ echo // NOTE: settingscheck.js >> all.js
 copy /b all.js + js\settingscheck\settingscheck.js
 
 echo // >> all.js
+echo // NOTE: router-speed.js >> all.js
+copy /b all.js + js\routeroff\router-speed.js
+
+echo // >> all.js
+echo // NOTE: routeroff.js >> all.js
+copy /b all.js + js\routeroff\routeroff.js
+
+echo // >> all.js
 echo // NOTE: gcode-analysis.js >> all.js
 copy /b all.js + js\jobcheck\gcode-analysis.js
 

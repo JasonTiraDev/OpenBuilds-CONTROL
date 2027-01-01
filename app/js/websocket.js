@@ -235,7 +235,7 @@ function onJobComplete(data) {
   if (data.jobStartTime && data.jobEndTime) {
     console.log("jobComplete", data)
     runTime = data.jobEndTime - data.jobStartTime; // in Milliseconds
-    $('#timeRemaining').html("DONE: " + msToTime(runTime));
+    $('#timeRemaining').html((data.failed ? "STOPPED: " : "DONE: ") + msToTime(runTime));
     let estimateTime = 0;
     if (gcodeObject && gcodeObject.userData != undefined) {
       estimateTime = gcodeObject.userData.totalTime; // in Minutes
@@ -262,8 +262,11 @@ function onJobComplete(data) {
 
   }
 
-  // With jobCompletedMsg Message
-  if (data.jobCompletedMsg && data.jobCompletedMsg.length > 0) {
+  if (data.failed) {
+    if (runTime != undefined) {
+      printLogModern('', "Job Stopped", "The job stopped after " + msToTime(runTime) + ". It is not finished", "fg-red");
+    }
+  } else if (data.jobCompletedMsg && data.jobCompletedMsg.length > 0) {
     if (data.jobStartTime && data.jobEndTime) {
       runTime = data.jobEndTime - data.jobStartTime;
       $('#completeMsgDiv').html("Job completed in " + msToTime(runTime) + "<hr>" + data.jobCompletedMsg);
@@ -360,7 +363,9 @@ function onForeignMove() {
   }
 }
 
-function toastErrorAlarm(data) {
+function toastErrorAlarm(alarm) {
+  const data = alarm.message;
+  const guide = (alarm.job || alarm.router) && typeof routerAlarmHtml == "function"; // not in the jog widget
   const icon = ''
   const source = "ALARM"
   const string = data
@@ -371,9 +376,9 @@ function toastErrorAlarm(data) {
     addDlgContext("alarm");
   }
   const dialog = metroTopDialog({
-    clsDialog: 'dark',
-    title: "<i class='fas fa-exclamation-triangle'></i> Grbl Alarm",
-    content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + data,
+    clsDialog: guide ? 'dark guide' : 'dark',
+    title: "<i class='fas fa-exclamation-triangle'></i> " + (guide ? "The Machine Stopped" + (alarm.router ? ": Check the Router" : "") : "Grbl Alarm"),
+    content: "<i class='fas fa-exclamation-triangle fg-darkRed'></i>  " + data + (guide ? routerAlarmHtml(alarm) : ""),
     onClose: function () {
       if (typeof removeDlgContext != "undefined") {
         removeDlgContext("alarm");
@@ -749,6 +754,7 @@ function initSocket() {
   socket.on('queueCount', onQueueCount);
 
   socket.on('toastErrorAlarm', toastErrorAlarm);
+  if (!isJogWidget) socket.on('routerAfterReset', onRouterAfterReset);
 
   socket.on('toastError', toastError);
 

@@ -759,6 +759,7 @@ function jobGuardLook(source) {
   var result = jobGuard.lookResult;
   var machine = jobCheckMachine();
   var look = {
+    machine: routerOffProblems(source),
     problems: jobCheckProblems(result, machine),
     clamps: jobGuardClamps(source, result, machine),
     cuts: result.hasCuts ? jobGuardCuts(source, result, machine) : {
@@ -768,7 +769,7 @@ function jobGuardLook(source) {
     },
     plate: machine.connected && laststatus.machine.inputs.indexOf('P') != -1
   };
-  look.bad = !!(look.problems && look.problems.length) || look.clamps.state == 'bad' || look.cuts.state == 'bad' || look.plate;
+  look.bad = look.machine.length > 0 || !!(look.problems && look.problems.length) || look.clamps.state == 'bad' || look.cuts.state == 'bad' || look.plate;
   look.busy = look.cuts.state == 'busy';
   return look;
 }
@@ -776,6 +777,9 @@ function jobGuardLook(source) {
 function jobGuardLookHtml(look) {
   var html = [];
   if (look.plate) html.push(jobCheckIcon('bad') + 'The probe plate still makes contact. Take the plate and the clip off.');
+  look.machine.forEach(function(text) {
+    html.push(jobCheckIcon('bad') + text);
+  });
   if (look.problems === false) html.push(jobCheckIcon() + 'Not checked if it fits the machine. Check my Job shows why.');
   else if (look.problems.length) html = html.concat(look.problems.map(function(problem) {
     return jobCheckIcon('bad') + jobCheckProblemText(problem);

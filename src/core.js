@@ -122,7 +122,8 @@ const status = {
       // programmode: "M0", // M0, M1, M2, M30
       spindlestate: "M5", // M3, M4, M5
       coolantstate: "M9", // M7, M8, M9
-      homedRecently: false
+      homedRecently: false,
+      positionLost: false // by an alarm, until the machine is homed
       // tool: "0",
     },
     probe: {
@@ -156,6 +157,9 @@ const status = {
       platform: "",
       version: "",
       date: "",
+      driver: "", // only grblHAL
+      driverVersion: "",
+      routerStaysOn: false, // after a reset, see routerGuard.js
       buffer: [],
       features: [],
       blockBufferSize: 0,
